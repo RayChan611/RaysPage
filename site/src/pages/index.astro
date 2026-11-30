@@ -117,6 +117,9 @@ const pageScripts = ['js/hero-typewriter.js', 'js/button-effects.js', 'js/card-t
           {recentSeries && (
             <div class="recent-photo" role="group" aria-labelledby="recent-photo-title">
               <div class="recent-photo-view">
+                <button class="recent-photo-rotation" type="button" data-recent-rotation aria-controls="recent-track" hidden>
+                  暂停轮播
+                </button>
                 <div class="recent-track" id="recent-track">
                   {recentSeries.photos.map((photo, photoIndex) => {
                     const image = {
