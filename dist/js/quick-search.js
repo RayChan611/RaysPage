@@ -213,12 +213,12 @@
     });
   }
 
-  function openSearch() {
+  function openSearch(opener) {
     clearTimeout(closeTimer);
     closeTimer = null;
     if (root.classList.contains('is-active') || openFrame !== null) return;
     if (document.querySelector('.lightbox.active')) return;
-    lastFocused = document.activeElement;
+    lastFocused = opener instanceof HTMLElement && opener !== document.body ? opener : trigger;
     root.hidden = false;
     root.removeAttribute('inert');
     root.setAttribute('aria-hidden', 'false');
@@ -252,10 +252,12 @@
       if (root.getAttribute('aria-hidden') === 'true') root.hidden = true;
       closeTimer = null;
     }, 380);
-    if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+    var returnTarget = lastFocused?.isConnected ? lastFocused : trigger;
+    returnTarget.focus({ preventScroll: true });
   }
 
-  trigger.addEventListener('click', openSearch);
+  // Safari 点击按钮时可能仍把焦点留在页面上，显式记录搜索按钮。
+  trigger.addEventListener('click', function () { openSearch(trigger); });
   Array.prototype.forEach.call(root.querySelectorAll('[data-search-close]'), function (button) {
     button.addEventListener('click', closeSearch);
   });
@@ -274,7 +276,7 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       if (!root.hidden && root.getAttribute('aria-hidden') !== 'true') closeSearch();
-      else openSearch();
+      else openSearch(document.activeElement);
       return;
     }
     if (root.hidden || root.getAttribute('aria-hidden') === 'true') return;

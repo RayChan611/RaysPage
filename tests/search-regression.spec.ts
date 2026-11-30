@@ -12,6 +12,23 @@ async function openSearch(page: Page) {
   await expect(page.locator('.quick-search-result').first()).toBeVisible();
 }
 
+test('用中文栏目名搜索时，首条结果进入对应栏目', async ({ page }) => {
+  await openSearch(page);
+  const input = page.locator('#quickSearchInput');
+  const first = page.locator('.quick-search-result').first();
+  for (const [title, href] of [
+    ['随笔', '/essays.html'],
+    ['读书笔记', '/notes.html'],
+    ['摄影', '/photos.html'],
+  ]) {
+    await input.fill(title);
+    await expect(first).toHaveAttribute('href', href);
+    await expect(first.locator('.quick-search-result-title')).toHaveText(title);
+  }
+  await input.fill('Reading Notes');
+  await expect(first).toHaveAttribute('href', '/notes.html');
+});
+
 test('全文、描述和作者可以检索，结果显示命中片段', async ({ page, request }) => {
   const index = await (await request.get('/search-index.json')).json();
   const essay = index.find((item: { href: string }) => item.href === '/essay-embers-remain.html');

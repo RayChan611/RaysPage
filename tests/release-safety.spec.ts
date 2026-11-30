@@ -155,6 +155,45 @@ test('手机浏览后部摄影系列时当前标签可见，导航横移不改�
   }
 });
 
+test('用指针打开和关闭搜索后，焦点回到搜索按钮', async ({ page }) => {
+  await page.goto('/essays.html', { waitUntil: 'domcontentloaded' });
+  const trigger = page.locator('#quickSearchTrigger');
+  await trigger.click();
+  await expect(page.locator('#quickSearchInput')).toBeFocused();
+  await page.getByRole('button', { name: '关闭搜索' }).click();
+  await expect(trigger).toBeFocused();
+
+  const directoryFilter = page.getByRole('textbox', { name: '筛选随笔' });
+  await directoryFilter.press('Control+k');
+  await expect(page.locator('#quickSearchInput')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(directoryFilter).toBeFocused();
+});
+
+test('首页手机照片可暂停自动轮播、手动翻图并继续轮播', async ({ page }, testInfo) => {
+  test.skip(!['mobile', 'mobile-webkit'].includes(testInfo.project.name), '在两种手机浏览器验证轮播控制');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/index.html#recent', { waitUntil: 'domcontentloaded' });
+  const track = page.locator('#recent-track');
+  const active = track.locator('a:not([inert]) img');
+  await track.scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: '暂停轮播' }).tap();
+  const resume = page.getByRole('button', { name: '继续轮播' });
+  const currentPhoto = await active.getAttribute('src');
+  expect(currentPhoto).toBeTruthy();
+  await page.getByRole('button', { name: '下一张照片' }).tap();
+  await expect(active).not.toHaveAttribute('src', currentPhoto!);
+  const nextPhoto = await active.getAttribute('src');
+  expect(nextPhoto).toBeTruthy();
+  await page.waitForTimeout(3300);
+  await expect(active).toHaveAttribute('src', nextPhoto!);
+  await resume.tap();
+  await expect(page.getByRole('button', { name: '暂停轮播' })).toBeVisible();
+  await expect(active).not.toHaveAttribute('src', nextPhoto!, { timeout: 6500 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('[data-recent-rotation]')).toBeHidden();
+});
+
 test('全部系列可用键盘关闭，并能跳到摄影系列', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/photos.html', { waitUntil: 'domcontentloaded' });
