@@ -45,10 +45,10 @@ const {
   privatePage = false,
 } = Astro.props;
 
-const NAV_GROUPS: { secondary?: boolean; links: { href: string; label: string; key: string; subtitle?: string }[] }[] = [
+const NAV_GROUPS: { secondary?: boolean; links: { href: string; label: string; key: string }[] }[] = [
   {
     links: [
-      { href: 'essays.html', label: '随笔', key: 'essays', subtitle: 'Soul-Searching' },
+      { href: 'essays.html', label: '随笔', key: 'essays' },
       { href: 'notes.html', label: '读书笔记', key: 'notes' },
       { href: 'photos.html', label: '摄影', key: 'photos' },
     ],
@@ -176,13 +176,12 @@ const resolvedOgImageAlt = ogImageAlt || title;
                 const isActive = item.key === current;
                 const inSection = item.key === activeSection;
                 const cls = isActive || inSection ? 'nav-link nav-link-active' : 'nav-link';
-                const label = <>{item.label}{item.subtitle && <span class="nav-link-subtitle" lang="en">{' '}{item.subtitle}</span>}</>;
                 if (onIndex && group.secondary) {
-                  return <a class={cls} href={'#' + item.key} aria-current={isActive ? 'page' : undefined}>{label}</a>;
+                  return <a class={cls} href={'#' + item.key} aria-current={isActive ? 'page' : undefined}>{item.label}</a>;
                 }
                 return isActive
-                  ? <span class={cls} aria-current="page">{label}</span>
-                  : <a class={cls} href={item.href} aria-current={inSection ? 'location' : undefined}>{label}</a>;
+                  ? <span class={cls} aria-current="page">{item.label}</span>
+                  : <a class={cls} href={item.href} aria-current={inSection ? 'location' : undefined}>{item.label}</a>;
               })}
             </div>
           ))}
