@@ -14,6 +14,8 @@ const recentNoteHref = recentNote
   ? recentNote.data.hasDetail === false ? `/notes.html#note-${recentNote.id}` : `/note-${recentNote.id}.html`
   : undefined;
 
+const hasRecent = Boolean(recentSeries || recentEssay || recentNote);
+
 const meta = {
   title: 'Ray Chan',
   description: 'Ray Chan 的个人主页——量化策略、全栈工程与自我重建，记录自省与思考的 Soul-Searching、随手记的 notes、拍下的 photos。',
@@ -62,52 +64,14 @@ const pageScripts = ['js/hero-typewriter.js', 'js/button-effects.js', 'js/card-t
         </p>
         <div class="hero-cta">
           <div class="btn-magnetic">
-            <a href="#about" class="btn-primary"><span>Explore</span><span class="btn-arrow"> ↓</span></a>
+            <a href={hasRecent ? "#recent" : "#about"} class="btn-primary"><span>Explore</span><span class="btn-arrow"> ↓</span></a>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section" id="about" aria-labelledby="about-title">
-    <div class="container">
-      <div class="section-header animate-on-scroll">
-        <h2 class="section-title" id="about-title">About Me</h2>
-      </div>
-
-      <div class="about-layout">
-        <div class="about-text">
-          <p class="about-bio"><span>Cherish · Remain</span><span>温柔永存 · 岁岁相伴</span></p>
-          <div class="about-tags">
-            <span class="tag">Project Manager</span>
-          </div>
-          <div class="about-focus">
-            <span class="about-focus-label">Currently focused on</span>
-            <p class="about-focus-text">量化策略 · 全栈工程</p>
-          </div>
-        </div>
-
-        <div class="about-experience">
-          <div class="timeline">
-            <div class="timeline-item">
-              <span class="timeline-year">2022 – 2025</span>
-              <span class="timeline-logo">TCL</span>
-            </div>
-            <div class="timeline-item">
-              <span class="timeline-year">2025 – 2026</span>
-              <span class="timeline-logo">CMB</span>
-            </div>
-            <div class="timeline-item timeline-item--current">
-              <span class="timeline-year">2026 – Now</span>
-              <span class="timeline-logo">Manycore Tech</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  {(recentSeries || recentEssay || recentNote) && (
+  {hasRecent && (
     <section class="section" id="recent" aria-labelledby="recent-title">
       <div class="container">
         <div class="section-header animate-on-scroll">
@@ -117,9 +81,6 @@ const pageScripts = ['js/hero-typewriter.js', 'js/button-effects.js', 'js/card-t
           {recentSeries && (
             <div class="recent-photo" role="group" aria-labelledby="recent-photo-title">
               <div class="recent-photo-view">
-                <button class="recent-photo-rotation" type="button" data-recent-rotation aria-controls="recent-track" hidden>
-                  暂停轮播
-                </button>
                 <div class="recent-track" id="recent-track">
                   {recentSeries.photos.map((photo, photoIndex) => {
                     const image = {
@@ -176,6 +137,44 @@ const pageScripts = ['js/hero-typewriter.js', 'js/button-effects.js', 'js/card-t
       </div>
     </section>
   )}
+
+  <section class="section" id="about" aria-labelledby="about-title">
+    <div class="container">
+      <div class="section-header animate-on-scroll">
+        <h2 class="section-title" id="about-title">About Me</h2>
+      </div>
+
+      <div class="about-layout">
+        <div class="about-text">
+          <p class="about-bio"><span>Cherish · Remain</span><span>温柔永存 · 岁岁相伴</span></p>
+          <div class="about-tags">
+            <span class="tag">Project Manager</span>
+          </div>
+          <div class="about-focus">
+            <span class="about-focus-label">Currently focused on</span>
+            <p class="about-focus-text">量化策略 · 全栈工程</p>
+          </div>
+        </div>
+
+        <div class="about-experience">
+          <div class="timeline">
+            <div class="timeline-item">
+              <span class="timeline-year">2022 – 2025</span>
+              <span class="timeline-logo">TCL</span>
+            </div>
+            <div class="timeline-item">
+              <span class="timeline-year">2025 – 2026</span>
+              <span class="timeline-logo">CMB</span>
+            </div>
+            <div class="timeline-item timeline-item--current">
+              <span class="timeline-year">2026 – Now</span>
+              <span class="timeline-logo">Manycore Tech</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section class="section" id="contact" aria-labelledby="contact-title">
     <div class="container">
