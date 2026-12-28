@@ -212,3 +212,59 @@ test('全部系列可用键盘关闭，并能跳到摄影系列', async ({ page 
   await expect(target.getByRole('heading', { level: 2 })).toBeInViewport();
   await expect(page.locator('.series-nav-link[data-target="series-f1-2025"]')).toHaveAttribute('aria-current', 'location');
 });
+
+for (const browserBack of [false, true]) {
+  test(`读书笔记通过${browserBack ? '浏览器后退' : '页内返回'}恢复筛选结果和阅读位置`, async ({ page }) => {
+    await page.goto('/notes.html', { waitUntil: 'domcontentloaded' });
+    const input = page.locator('#searchInput');
+    const card = page.locator('#note-principles');
+    const matches = page.locator('#notesList .note-card:not([inert])');
+    await input.fill('原则');
+    await expect(matches).toHaveCount(2);
+    await card.evaluate((element) => element.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(0);
+    await card.click();
+    await expect(page).toHaveURL(/\/note-principles\.html$/);
+    if (browserBack) await page.goBack({ waitUntil: 'domcontentloaded' });
+    else await page.locator('.note-back-fixed').click();
+
+    await expect(page).toHaveURL(/\/notes\.html$/);
+    await expect(input).toHaveValue('原则');
+    await expect(matches).toHaveCount(2);
+    await expect(matches.first()).toHaveAttribute('id', 'note-principles');
+    await expect(page.locator('#note-extra-2')).toBeVisible();
+    await expect.poll(async () => Math.abs(await page.evaluate(() => window.scrollY) - before)).toBeLessThanOrEqual(2);
+    await expect(card).toBeInViewport();
+
+    await input.fill('');
+    await expect(page.locator('#note-gift-of-the-magi [data-note-expand]')).toBeVisible();
+  });
+}
+
+test('未筛选时键盘返回到原笔记，重新进目录或打开摘录链接时显示正常列表', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', '验证键盘焦点与独立访问');
+  await page.goto('/notes.html');
+  const card = page.locator('#note-principles');
+  await card.focus();
+  await card.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/note-principles\.html$/);
+  await page.locator('.note-back-fixed').press('Enter');
+  await expect(card).toBeFocused();
+  await expect.poll(async () => Math.abs(await page.evaluate(() => window.scrollY) - before)).toBeLessThanOrEqual(2);
+
+  const input = page.locator('#searchInput');
+  await input.fill('原则');
+  await expect(page.locator('#note-extra-1')).toHaveAttribute('inert', '');
+  await card.click();
+  await expect(page).toHaveURL(/\/note-principles\.html$/);
+  await page.goto('/notes.html#note-extra-1');
+  await expect(input).toHaveValue('');
+  await expect(page.locator('#note-extra-1')).toBeInViewport();
+  await page.goto('/notes.html');
+  await expect(input).toHaveValue('');
+  await expect(page.locator('#notesList .note-card[inert]')).toHaveCount(0);
+});

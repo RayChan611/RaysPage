@@ -2,9 +2,13 @@
  * 这里只记住目录的阅读位置；标题动画由浏览器原生视图转场承担。 */
 (function () {
   'use strict';
-  var stateKey = 'ray:essay-position:v1';
-  var returnKey = 'ray:essay-return:v1';
-  var isIndex = /\/essays\.html$/.test(location.pathname);
+  var isNote = /\/notes\.html$|\/note-[^/]+\.html$/.test(location.pathname);
+  var section = isNote ? 'note' : 'essay';
+  var stateKey = 'ray:' + section + '-position:v1';
+  var returnKey = 'ray:' + section + '-return:v1';
+  var indexPath = isNote ? '/notes.html' : '/essays.html';
+  var isIndex = location.pathname.endsWith(indexPath);
+  var linkAttribute = 'data-' + section + '-link';
   var restored = false;
 
   function readState() {
@@ -39,17 +43,18 @@
     var target = new URL(link.href, location.href);
     if (target.origin !== location.origin) return;
     try {
-      if (isIndex && link.hasAttribute('data-essay-link')) {
+      if (isIndex && link.hasAttribute(linkAttribute)) {
         var input = document.getElementById('searchInput');
         sessionStorage.setItem(stateKey, JSON.stringify({
-          id: link.getAttribute('data-essay-link'),
+          id: link.getAttribute(linkAttribute),
           scroll: window.scrollY,
           query: input instanceof HTMLInputElement ? input.value : '',
           keyboard: event.detail === 0,
           time: Date.now()
         }));
         sessionStorage.removeItem(returnKey);
-      } else if (!isIndex && /\/essays\.html$/.test(target.pathname)) {
+      } else if (!isIndex && target.pathname.endsWith(indexPath) && !target.hash &&
+                 (!isNote || link.classList.contains('note-back-fixed'))) {
         rememberKeyboard(event.detail === 0);
         sessionStorage.setItem(returnKey, 'true');
       }
@@ -75,7 +80,7 @@
     input.dispatchEvent(new Event('ray:restore-search'));
     var scrollPosition = Math.max(0, state.scroll);
     window.scrollTo({ top: scrollPosition, behavior: 'instant' });
-    var card = document.getElementById('entry-' + state.id);
+    var card = document.getElementById((isNote ? 'note-' : 'entry-') + state.id);
     if (card && state.keyboard === true) card.focus({ preventScroll: true });
     // 历史缓存可能保留点击过的链接焦点，鼠标返回时一并释放。
     else if (card && document.activeElement === card) card.blur();
