@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { versionStaticAssets } from '../scripts/version-static-assets.mjs';
 
 test('资源版本由内容决定，重复处理和嵌套页面保持正确', async ({}, testInfo) => {
@@ -191,6 +191,26 @@ test('首页手机照片按住暂停、松手恢复，并可手动翻图', async
   await expect(active).toHaveAttribute('src', currentPhoto!);
 });
 
+// 路由拦截会关闭浏览器缓存。只延迟返回页的恢复脚本，检查截图当下是否已有落点。
+async function observeReturn(page: Page, script: RegExp) {
+  await page.route(script, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 380));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    window.addEventListener('pagereveal', (event) => {
+      const transition = (event as PageRevealEvent).viewTransition;
+      if (!transition) return;
+      transition.ready.then(() => {
+        const root = document.documentElement;
+        const group = root.dataset.route === 'return' ? 'chapter' : 'print';
+        const target = getComputedStyle(root, '::view-transition-new(' + group + ')');
+        root.dataset.testReturn = target.width.endsWith('px') ? group : 'missing';
+      });
+    });
+  });
+}
+
 test('点首页第二张照片进入对应画廊位置，后退还原照片和滚动位置', async ({ page }, testInfo) => {
   test.skip(!['desktop', 'mobile', 'mobile-webkit'].includes(testInfo.project.name), '覆盖桌面和两种手机浏览器');
   // 另用手机 Chromium 验证关闭动效时同样能准确定位。
@@ -208,16 +228,26 @@ test('点首页第二张照片进入对应画廊位置，后退还原照片和�
   const target = new URL((await second.getAttribute('href'))!, page.url());
   const alt = await second.locator('img').getAttribute('alt');
   expect(alt).toBeTruthy();
-  const before = await page.evaluate(() => window.scrollY);
-  expect(before).toBeGreaterThan(0);
+  // 首页可能仍在平滑滚到 #recent，需对比真正点击时的位置。
+  await second.evaluate((link) => {
+    link.addEventListener('click', () => sessionStorage.setItem('test:photo-y', String(window.scrollY)), { once: true });
+  });
   await second.click();
 
   await expect(page).toHaveURL(target.href);
+  const before = await page.evaluate(() => Number(sessionStorage.getItem('test:photo-y')));
+  expect(before).toBeGreaterThan(0);
   const photo = page.locator(`.gallery-item${target.hash}`);
   await expect(photo).toHaveAttribute('data-series-position', '2');
   await expect(photo.locator('img')).toHaveAttribute('alt', alt!);
   await expect(photo).toBeInViewport({ ratio: 0.5 });
+  if (testInfo.project.name === 'desktop') {
+    await observeReturn(page, /\/js\/recent-entries(?:\.[a-f0-9]{12})?\.js$/);
+  }
   await page.goBack({ waitUntil: 'domcontentloaded' });
+  if (testInfo.project.name === 'desktop') {
+    await expect(page.locator('html')).toHaveAttribute('data-test-return', 'print');
+  }
   await expect(page).toHaveURL(/\/index\.html#recent$/);
   await expect(track.locator('a:not([inert]) img')).toHaveAttribute('alt', alt!);
   await expect.poll(async () => Math.abs(await page.evaluate(() => window.scrollY) - before)).toBeLessThanOrEqual(2);
@@ -267,7 +297,7 @@ test('打开《原则》时目录书名与内页标题共享同一组原生转�
 });
 
 for (const browserBack of [false, true]) {
-  test(`读书笔记通过${browserBack ? '浏览器后退' : '页内返回'}恢复筛选结果和阅读位置`, async ({ page }) => {
+  test(`读书笔记通过${browserBack ? '浏览器后退' : '页内返回'}恢复筛选结果和阅读位置`, async ({ page }, testInfo) => {
     await page.goto('/notes.html', { waitUntil: 'domcontentloaded' });
     const input = page.locator('#searchInput');
     const card = page.locator('#note-principles');
@@ -279,10 +309,16 @@ for (const browserBack of [false, true]) {
     expect(before).toBeGreaterThan(0);
     await card.click();
     await expect(page).toHaveURL(/\/note-principles\.html$/);
+    if (testInfo.project.name === 'desktop') {
+      await observeReturn(page, /\/js\/search(?:\.[a-f0-9]{12})?\.js$/);
+    }
     if (browserBack) await page.goBack({ waitUntil: 'domcontentloaded' });
     else await page.locator('.note-back-fixed').click();
 
     await expect(page).toHaveURL(/\/notes\.html$/);
+    if (testInfo.project.name === 'desktop') {
+      await expect(page.locator('html')).toHaveAttribute('data-test-return', 'chapter');
+    }
     await expect(input).toHaveValue('原则');
     await expect(matches).toHaveCount(2);
     await expect(matches.first()).toHaveAttribute('id', 'note-principles');
