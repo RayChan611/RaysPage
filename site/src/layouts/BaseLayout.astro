@@ -62,6 +62,10 @@ const NAV_GROUPS: { secondary?: boolean; links: { href: string; label: string; k
   },
 ];
 const onIndex = current === 'home' || current === 'about' || current === 'contact';
+const restoreScripts = pageScripts.filter((src) =>
+  (current === 'notes' && ['js/note-cards.js', 'js/search.js'].includes(src)) || src === 'js/recent-entries.js'
+);
+const deferredScripts = pageScripts.filter((src) => !restoreScripts.includes(src));
 const resolvedOgImageAlt = ogImageAlt || title;
 ---
 <!DOCTYPE html>
@@ -142,6 +146,24 @@ const resolvedOgImageAlt = ogImageAlt || title;
   {articleNavigation && <link rel="stylesheet" href="/css/article-reading.css" />}
   {(articleNavigation || current === 'notes' || activeSection === 'notes') &&
     <script is:inline src="/js/article-navigation.js"></script>}
+  {restoreScripts.map((src) => (
+    <script is:inline defer src={'/' + src} {...{ blocking: 'render' }}></script>
+  ))}
+  {restoreScripts.length > 0 && <script is:inline>
+    // 恢复脚本在 head 中才能让浏览器等到首帧就绪。defer 保证脚本执行时已解析完正文。
+    // 首次访问无需等待。返回时即使资源迟迟不到，也要及时显示可用的静态内容。
+    const previousUrl = window.navigation?.activation?.from?.url || document.referrer;
+    const previousPath = previousUrl ? new URL(previousUrl).pathname : '';
+    const needsRestore = history.state?.recentPhoto || /\/note-[^/]+\.html$/.test(previousPath);
+    const releaseRestore = () => {
+      document.head.querySelectorAll('script[blocking~="render"]').forEach((script) => script.removeAttribute('blocking'));
+    };
+    if (needsRestore && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      setTimeout(releaseRestore, 800);
+    } else {
+      releaseRestore();
+    }
+  </script>}
   <!-- 第三方统计在页面 load 后再请求，避免其网络状态拖住核心页面生命周期。 -->
   {!privatePage && <script is:inline>
     window.addEventListener('load', function () {
@@ -268,10 +290,8 @@ const resolvedOgImageAlt = ogImageAlt || title;
   <!-- 页面关键脚本优先于非关键全站增强执行；首页打字机不会再被搜索等
        无关 defer 脚本的慢请求阻塞。 -->
   <!-- 首帧需包含已恢复的筛选结果和轮播位置，书名和照片才能落在正确位置。 -->
-  {pageScripts.map((src) => (
-    <script is:inline defer src={'/' + src}
-      {...((current === 'notes' && ['js/note-cards.js', 'js/search.js'].includes(src)) ||
-        src === 'js/recent-entries.js') ? { blocking: 'render' } : {}}></script>
+  {deferredScripts.map((src) => (
+    <script is:inline defer src={'/' + src}></script>
   ))}
   <span hidden id="page-content-end"></span>
   <script is:inline defer src="/js/quick-search.js"></script>
