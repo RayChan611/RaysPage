@@ -253,6 +253,16 @@
   grid-column: span 6;
 }
 
+/* 原生锚点同样避开两层导航。目标照片直接承接首页轮播，跳过二次入场。 */
+.gallery-item:target {
+  scroll-margin-top: 154px;
+  transition: none;
+}
+.js .gallery-item.animate-on-scroll:target .gallery-image {
+  opacity: 1;
+  transition: none;
+}
+
 .gallery-item:hover {
   z-index: 2;
   border-color: transparent;

@@ -266,7 +266,7 @@ test('mobile controls, inputs and active navigation remain touch-friendly', asyn
   await expect(page.locator('#navLinks a').first()).toBeFocused();
   const activeLine = await page.locator('.nav-link-active').evaluate((link) => ({
     linkWidth: link.getBoundingClientRect().width,
-    lineWidth: Number.parseFloat(getComputedStyle(link, '::after').width),
+    lineWidth: link.querySelector('.nav-marker')?.getBoundingClientRect().width,
     menuWidth: link.closest('#navLinks')?.getBoundingClientRect().width || 0,
   }));
   expect(activeLine.lineWidth).toBeCloseTo(activeLine.linkWidth, 0);

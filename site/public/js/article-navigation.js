@@ -79,6 +79,12 @@
     // 列表同步恢复筛选，避免先展示全部卡片再收缩导致标题转场跳动。
     input.dispatchEvent(new Event('ray:restore-search'));
     var scrollPosition = Math.max(0, state.scroll);
+    // 首帧恢复时字体可能还在加载，避免浏览器按行高变化再次挪动已恢复的位置。
+    if (document.fonts && isNote) {
+      var root = document.documentElement;
+      root.style.overflowAnchor = 'none';
+      document.fonts.ready.then(function () { root.style.removeProperty('overflow-anchor'); });
+    }
     window.scrollTo({ top: scrollPosition, behavior: 'instant' });
     var card = document.getElementById((isNote ? 'note-' : 'entry-') + state.id);
     if (card && state.keyboard === true) card.focus({ preventScroll: true });

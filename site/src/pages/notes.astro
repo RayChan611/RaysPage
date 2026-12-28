@@ -20,7 +20,7 @@ const meta = {
 const notes = (await getPublishedNotes()).sort(compareContentNewestFirst);
 
 // 先测量所有摘录，再初始化筛选，避免恢复时隐藏的卡片被当成短摘录。
-const pageScripts = ["js/note-cards.js", "js/article-navigation.js", "js/search.js", "js/hero-sparkle.js"];
+const pageScripts = ["js/note-cards.js", "js/search.js", "js/hero-sparkle.js"];
 ---
 <BaseLayout {...meta} pageScripts={pageScripts}>
   <AmbientBackground />

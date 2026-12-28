@@ -47,7 +47,8 @@ test('首页最近记录与目录一致，摘录入口可到达对应笔记', as
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const index = await (await request.get('/search-index.json')).json() as Array<{ type: string; href: string; title: string }>;
   const lanpu = index.find((item) => item.href === '/photos.html#series-lanpu')!;
-  const latest = [lanpu, ...['essay', 'note'].map((type) => index.find((item) => item.type === type)!)];
+  const firstPhoto = { ...lanpu, href: lanpu.href.replace('#series-', '#photo-') + '-1' };
+  const latest = [firstPhoto, ...['essay', 'note'].map((type) => index.find((item) => item.type === type)!)];
   for (const entry of latest) {
     await page.goto('/index.html#recent', { waitUntil: 'domcontentloaded' });
     const link = page.locator(`#recent a[href="${entry.href}"]:not([inert])`);

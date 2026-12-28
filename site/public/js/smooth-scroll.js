@@ -66,7 +66,7 @@
     let offset = navEl ? navEl.offsetHeight : 0;
     // 摄影系列位于第二层吸顶导航下方，动态计入它的实际高度，
     // 避免锚点标题被两层导航遮住。
-    if (target.classList.contains('series-section')) {
+    if (target.matches('.series-section, .gallery-item')) {
       const seriesNav = document.getElementById('seriesNav');
       if (seriesNav) {
         const stickyTop = Number.parseFloat(getComputedStyle(seriesNav).top);
@@ -95,6 +95,24 @@
     // selectors; malformed/escaped hashes must never throw on page load.
     const target = getHashTarget(hash);
     if (!target) return;
+    // 从轮播进入画廊时直接定位。避免先滚到顶部，再用 800ms 穿过其他照片。
+    if (target.classList.contains('gallery-item')) {
+      const image = target.querySelector('img');
+      if (image) image.loading = 'eager';
+      target.classList.add('visible');
+      const offset = getFixedOffset(target);
+      const gap = Math.max(20, (innerHeight - offset - target.offsetHeight) / 2);
+      const top = target.getBoundingClientRect().top + scrollY - offset - gap;
+      if (lenis) {
+        lenis.resize();
+        lenis.scrollTo(top, { immediate: true, force: true });
+      } else {
+        window.scrollTo({ top, behavior: 'instant' });
+      }
+      return;
+    }
+    // 浏览器返回首页时优先使用点击照片时的位置，避免 #recent 再次触发滚动。
+    if (resetToTop && target.id === 'recent' && history.state?.recentPhoto) return;
     // 首次载入带片段的网址时，从顶部开始能避免浏览器原生定位与
     // 自定义吸顶偏移互相争抢；历史前进/后退则保留当前位置，
     // 否则会先闪回顶部再滚到目标系列。
@@ -106,7 +124,10 @@
     });
   }
 
-  if (document.readyState === 'loading') {
+  // 画廊已在本脚本之前解析；首帧快照和原生锚点都应对齐到同一个位置。
+  if (getHashTarget(location.hash)?.classList.contains('gallery-item')) {
+    scrollToHashTarget(true);
+  } else if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { scrollToHashTarget(true); });
   } else {
     scrollToHashTarget(true);

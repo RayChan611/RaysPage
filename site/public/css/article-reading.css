@@ -1,17 +1,3 @@
-/* 目录和正文共享同一标题快照，不支持的浏览器仍使用普通链接。 */
-@view-transition { navigation: auto; }
-html[data-article-navigation] #pageTransitionOverlay { display: none; }
-::view-transition-group(*) {
-  animation-duration: 440ms;
-  animation-timing-function: cubic-bezier(.22, .68, 0, 1);
-}
-::view-transition-old(root) { animation-duration: 150ms; }
-::view-transition-new(root) { animation-duration: 320ms; }
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
-  ::view-transition-group(*) { animation-duration: 0s; }
-}
-
 /* 同一套衬线文字，在目录是索引，在内页成为篇章标题。 */
 .page-essay-index .essay-card { scroll-margin-top: 110px; }
 .page-essay-index .essay-card-title { color: #eee7dd; line-height: 1.45; }

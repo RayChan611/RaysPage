@@ -191,6 +191,39 @@ test('首页手机照片按住暂停、松手恢复，并可手动翻图', async
   await expect(active).toHaveAttribute('src', currentPhoto!);
 });
 
+test('点首页第二张照片进入对应画廊位置，后退还原照片和滚动位置', async ({ page }, testInfo) => {
+  test.skip(!['desktop', 'mobile', 'mobile-webkit'].includes(testInfo.project.name), '覆盖桌面和两种手机浏览器');
+  // 另用手机 Chromium 验证关闭动效时同样能准确定位。
+  if (testInfo.project.name === 'mobile') await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/index.html#recent', { waitUntil: 'domcontentloaded' });
+  const track = page.locator('#recent-track');
+  const second = track.locator('a').nth(1);
+  await expect(track).toHaveAttribute('data-carousel-ready', '');
+  await track.scrollIntoViewIfNeeded();
+  if (!testInfo.project.use.isMobile) await track.hover();
+  await page.getByRole('button', { name: '下一张照片' }).click();
+  await expect(second).not.toHaveAttribute('inert');
+  await expect(second).toBeInViewport({ ratio: 0.99 });
+  await expect(second).toHaveAttribute('href', /\/photos\.html#photo-[\w-]+-2$/);
+  const target = new URL((await second.getAttribute('href'))!, page.url());
+  const alt = await second.locator('img').getAttribute('alt');
+  expect(alt).toBeTruthy();
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+  await second.click();
+
+  await expect(page).toHaveURL(target.href);
+  const photo = page.locator(`.gallery-item${target.hash}`);
+  await expect(photo).toHaveAttribute('data-series-position', '2');
+  await expect(photo.locator('img')).toHaveAttribute('alt', alt!);
+  await expect(photo).toBeInViewport({ ratio: 0.5 });
+  await page.goBack({ waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(/\/index\.html#recent$/);
+  await expect(track.locator('a:not([inert]) img')).toHaveAttribute('alt', alt!);
+  await expect.poll(async () => Math.abs(await page.evaluate(() => window.scrollY) - before)).toBeLessThanOrEqual(2);
+  await expect(second).toBeInViewport({ ratio: 0.99 });
+});
+
 test('全部系列可用键盘关闭，并能跳到摄影系列', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/photos.html', { waitUntil: 'domcontentloaded' });
@@ -211,6 +244,26 @@ test('全部系列可用键盘关闭，并能跳到摄影系列', async ({ page 
   await expect(target).toBeFocused();
   await expect(target.getByRole('heading', { level: 2 })).toBeInViewport();
   await expect(page.locator('.series-nav-link[data-target="series-f1-2025"]')).toHaveAttribute('aria-current', 'location');
+});
+
+test('打开《原则》时目录书名与内页标题共享同一组原生转场', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', '在支持跨文档转场的桌面浏览器验证标题快照');
+  await page.addInitScript(() => {
+    window.addEventListener('pagereveal', (event) => {
+      const transition = (event as PageRevealEvent).viewTransition;
+      if (!transition) return;
+      transition.ready.then(() => {
+        const sharedTitle = document.getAnimations().some(({ effect }) =>
+          effect instanceof KeyframeEffect && effect.pseudoElement === '::view-transition-group(chapter)'
+        );
+        sessionStorage.setItem('test:note-title-transition', String(sharedTitle));
+      });
+    });
+  });
+  await page.goto('/notes.html', { waitUntil: 'domcontentloaded' });
+  await page.locator('#note-principles').click();
+  await expect(page).toHaveURL(/\/note-principles\.html$/);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('test:note-title-transition'))).toBe('true');
 });
 
 for (const browserBack of [false, true]) {
