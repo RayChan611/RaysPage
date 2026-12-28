@@ -170,28 +170,25 @@ test('用指针打开和关闭搜索后，焦点回到搜索按钮', async ({ pa
   await expect(directoryFilter).toBeFocused();
 });
 
-test('首页手机照片可暂停自动轮播、手动翻图并继续轮播', async ({ page }, testInfo) => {
+test('首页手机照片按住暂停、松手恢复，并可手动翻图', async ({ page }, testInfo) => {
   test.skip(!['mobile', 'mobile-webkit'].includes(testInfo.project.name), '在两种手机浏览器验证轮播控制');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/index.html#recent', { waitUntil: 'domcontentloaded' });
   const track = page.locator('#recent-track');
   const active = track.locator('a:not([inert]) img');
   await track.scrollIntoViewIfNeeded();
-  await page.getByRole('button', { name: '暂停轮播' }).tap();
-  const resume = page.getByRole('button', { name: '继续轮播' });
+  await expect(track).toHaveAttribute('data-carousel-ready', '');
+  await expect(page.locator('[data-recent-rotation]')).toHaveCount(0);
   const currentPhoto = await active.getAttribute('src');
   expect(currentPhoto).toBeTruthy();
-  await page.getByRole('button', { name: '下一张照片' }).tap();
-  await expect(active).not.toHaveAttribute('src', currentPhoto!);
-  const nextPhoto = await active.getAttribute('src');
-  expect(nextPhoto).toBeTruthy();
+  await track.dispatchEvent('touchstart', { touches: [{ identifier: 1, clientX: 150, clientY: 300 }] });
   await page.waitForTimeout(3300);
-  await expect(active).toHaveAttribute('src', nextPhoto!);
-  await resume.tap();
-  await expect(page.getByRole('button', { name: '暂停轮播' })).toBeVisible();
-  await expect(active).not.toHaveAttribute('src', nextPhoto!, { timeout: 6500 });
+  await expect(active).toHaveAttribute('src', currentPhoto!);
+  await track.dispatchEvent('touchend', { touches: [] });
+  await expect(active).not.toHaveAttribute('src', currentPhoto!, { timeout: 6500 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.locator('[data-recent-rotation]')).toBeHidden();
+  await page.getByRole('button', { name: '上一张照片' }).tap();
+  await expect(active).toHaveAttribute('src', currentPhoto!);
 });
 
 test('全部系列可用键盘关闭，并能跳到摄影系列', async ({ page }) => {

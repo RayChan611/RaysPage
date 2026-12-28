@@ -409,8 +409,9 @@ test('桌面首页滚轮连续过渡，Explore 锚点仍可定位', async ({ pag
   const samples = await page.evaluate(() => (window as Window & { scrollSamples?: number[] }).scrollSamples || []);
   expect(samples.some((position) => position > 0 && position < 550)).toBe(true);
   await page.locator('#hero .btn-primary').click();
-  await expect(page).toHaveURL(/#about$/);
-  await expect(page.locator('#about')).toBeInViewport();
+  await expect(page).toHaveURL(/#recent$/);
+  await expect(page.locator('#recent')).toBeInViewport();
+  await expect(page.locator('#hero + #recent + #about + #contact')).toHaveCount(1);
 });
 
 test('touch devices use native scrolling and the lower-cost particle profile', async ({ page }, testInfo) => {

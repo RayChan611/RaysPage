@@ -5,8 +5,7 @@
   const track = viewport.querySelector('#recent-track');
   const previous = viewport.querySelector('[data-recent-prev]');
   const next = viewport.querySelector('[data-recent-next]');
-  const rotation = viewport.querySelector('[data-recent-rotation]');
-  if (!track || !previous || !next || !rotation) return;
+  if (!track || !previous || !next) return;
 
   const frames = Array.from(track.querySelectorAll('.recent-photo-frame'));
   if (frames.length < 2) return;
@@ -19,7 +18,6 @@
   let visible = false;
   let hovering = false;
   let touching = false;
-  let paused = false;
 
   function preparePhoto(photoIndex) {
     const template = frames[photoIndex].querySelector('template');
@@ -56,7 +54,7 @@
 
   function schedule() {
     clearTimeout(timer);
-    if (paused || !visible || hovering || touching || viewport.hasAttribute('data-keyboard-focus') || reducedMotion.matches || document.hidden) return;
+    if (!visible || hovering || touching || viewport.hasAttribute('data-keyboard-focus') || reducedMotion.matches || document.hidden) return;
     timer = setTimeout(() => {
       moveBy(1);
       schedule();
@@ -73,16 +71,6 @@
     schedule();
   }
 
-  function updateMotionPreference() {
-    rotation.hidden = reducedMotion.matches;
-    schedule();
-  }
-
-  rotation.addEventListener('click', () => {
-    paused = !paused;
-    rotation.textContent = paused ? '继续轮播' : '暂停轮播';
-    schedule();
-  });
   previous.addEventListener('click', () => { moveBy(-1); schedule(); });
   next.addEventListener('click', () => { moveBy(1); schedule(); });
   track.addEventListener('scroll', updatePosition, { passive: true });
@@ -115,14 +103,13 @@
     setKeyboardFocus(event.target.matches(':focus-visible'));
   });
   viewport.addEventListener('focusout', () => setKeyboardFocus(false));
-  reducedMotion.addEventListener('change', updateMotionPreference);
+  reducedMotion.addEventListener('change', schedule);
   document.addEventListener('visibilitychange', schedule);
 
   track.dataset.carouselReady = '';
   previous.hidden = false;
   next.hidden = false;
   updatePosition();
-  updateMotionPreference();
 
   new IntersectionObserver(([entry]) => {
     visible = entry.intersectionRatio >= 0.5;
