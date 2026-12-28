@@ -161,7 +161,6 @@ button { font-family: inherit; }
   position: relative;
 }
 .nav-group-secondary .nav-link { color: var(--text-secondary); }
-.nav-link-subtitle { color: var(--text-secondary); font-size: 0.68rem; }
 .nav-link::after {
   content: '';
   position: absolute;
