@@ -9,7 +9,8 @@
     function measure(button) {
       var card = button.closest('.note-card');
       var excerpt = card && card.querySelector('.note-excerpt');
-      if (!card || !excerpt) return;
+      // 返回目录后，筛选隐藏的摘录没有布局高度。保留筛选前量到的尺寸。
+      if (!card || !excerpt || !excerpt.getClientRects().length) return;
 
       card.style.setProperty('--note-expanded-height', excerpt.scrollHeight + 'px');
 

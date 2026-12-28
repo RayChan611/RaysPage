@@ -19,7 +19,8 @@ const meta = {
 // (hasDetail: false) render as non-linked <article>; detailed notes link out.
 const notes = (await getPublishedNotes()).sort(compareContentNewestFirst);
 
-const pageScripts = ["js/search.js", "js/note-cards.js", "js/hero-sparkle.js"];
+// 先测量所有摘录，再初始化筛选，避免恢复时隐藏的卡片被当成短摘录。
+const pageScripts = ["js/note-cards.js", "js/article-navigation.js", "js/search.js", "js/hero-sparkle.js"];
 ---
 <BaseLayout {...meta} pageScripts={pageScripts}>
   <AmbientBackground />
@@ -60,7 +61,7 @@ const pageScripts = ["js/search.js", "js/note-cards.js", "js/hero-sparkle.js"];
             ></div>
           );
           return n.data.hasDetail ? (
-            <a id={`note-${n.id}`} href={`note-${n.id}.html`} class="note-card note-card-link">
+            <a id={`note-${n.id}`} href={`note-${n.id}.html`} class="note-card note-card-link" data-note-link={n.id}>
               {inner}
               <span class="note-card-action">阅读笔记 <span aria-hidden="true">&rarr;</span></span>
             </a>
