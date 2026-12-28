@@ -93,7 +93,7 @@ const pageScripts = ['js/hero-typewriter.js', 'js/button-effects.js', 'js/card-t
                       decoding: 'async' as const,
                     };
                     return (
-                      <a class="recent-photo-frame" href={`/photos.html#series-${recentSeries.id}`} inert={photoIndex > 0}>
+                      <a class="recent-photo-frame" href={`/photos.html#photo-${recentSeries.id}-${photoIndex + 1}`} inert={photoIndex > 0}>
                         {photoIndex === 0 ? <img {...image} loading="lazy" /> : <template><img {...image} /></template>}
                       </a>
                     );

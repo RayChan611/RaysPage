@@ -99,6 +99,7 @@ const pageScripts = ['js/hero-sparkle.js', 'js/photos.js'];
             return (
               <div
                 class={`gallery-item gallery-item--${photo.layout}${photoIndex === 0 ? ' gallery-item--opening' : ''} animate-on-scroll`}
+                id={`photo-${item.id}-${photoIndex + 1}`}
                 data-layout={photo.layout}
                 data-title={photo.title}
                 data-series={item.name}

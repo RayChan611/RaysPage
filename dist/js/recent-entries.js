@@ -109,7 +109,34 @@
   track.dataset.carouselReady = '';
   previous.hidden = false;
   next.hidden = false;
+  // 仅记录本条历史，刷新或换标签不会把其他页面的轮播位置带过来。
+  track.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const frame = event.target instanceof Element && event.target.closest('.recent-photo-frame');
+    if (!frame || frame.inert) return;
+    try {
+      history.replaceState({ ...history.state, recentPhoto: frame.hash, recentY: window.scrollY }, '');
+    } catch (_) { /* 浏览器限制历史操作时仍使用普通照片链接。 */ }
+  });
+
+  function restoreFrame() {
+    const state = history.state;
+    if (!state?.recentPhoto) return;
+    const saved = frames.findIndex((frame) => frame.hash === state.recentPhoto);
+    if (saved < 0) return;
+    destination = null;
+    preparePhoto(saved);
+    track.scrollTo({ left: saved * track.getBoundingClientRect().width, behavior: 'instant' });
+    updatePosition();
+    if (Number.isFinite(state.recentY)) window.scrollTo({ top: state.recentY, behavior: 'instant' });
+    schedule();
+  }
+
+  restoreFrame();
   updatePosition();
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) restoreFrame();
+  });
 
   new IntersectionObserver(([entry]) => {
     visible = entry.intersectionRatio >= 0.5;

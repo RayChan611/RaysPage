@@ -101,74 +101,63 @@
     };
   })();
 
-  // ---- Page Transition Logic ----
+  // 普通链接直接导航。仅在同源页面确有原生转场时给两端的同一元素命名。
   function initPageTransition() {
-    // 阅读页交给浏览器的原生标题转场；旧黑幕会盖住共享标题的快照。
-    if (document.documentElement.hasAttribute('data-article-navigation')) return;
-    const overlay = document.getElementById('pageTransitionOverlay');
-    if (!overlay) return;
+    if (!('onpagereveal' in window) && !('onpageswap' in window)) return;
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const current = location.pathname.split('/').pop() || 'index.html';
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function prepare(transition, other) {
+      if (reduceMotion.matches) {
+        transition.skipTransition();
+        return;
+      }
+      const peer = other.pathname.split('/').pop() || 'index.html';
+      const root = document.documentElement;
+      let anchor;
+      let name;
+      if (current === 'notes.html' && peer.startsWith('note-')) {
+        const card = document.getElementById(peer.slice(0, -5));
+        anchor = card?.querySelector('.note-book-name');
+        name = 'chapter';
+      } else if (current.startsWith('note-') && peer === 'notes.html') {
+        anchor = document.querySelector('.note-title-text');
+        name = 'chapter';
+      } else if (current === 'index.html' && peer === 'photos.html') {
+        const frame = document.querySelector('.recent-photo-frame:not([inert])');
+        if (frame && frame.hash === other.hash) anchor = frame.querySelector('img');
+        name = 'print';
+      } else if (current === 'photos.html' && peer === 'index.html') {
+        anchor = document.getElementById(location.hash.slice(1))?.querySelector('.gallery-image img');
+        name = 'print';
+      }
 
-    // Take over from the short CSS failsafe animation now that the full
-    // transition runtime is known to be healthy.
-    overlay.classList.remove('page-transition-overlay--entering');
-    overlay.style.animation = 'none';
-    overlay.style.opacity = '1';
-    overlay.style.pointerEvents = 'auto';
-    overlay.style.transition = 'none';
-
-    function fadeOut() {
-      overlay.style.transition = 'opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1)';
-      overlay.style.opacity = '0';
-      overlay.style.pointerEvents = 'none';
+      // 屏幕外的元素或加载失败的照片使用普通淡入，不等待下载，也不从屏幕外飞入。
+      if (!anchor || !name) return;
+      const rect = anchor.getBoundingClientRect();
+      if (!rect.width || rect.bottom <= 0 || rect.top >= innerHeight) return;
+      if (anchor instanceof HTMLImageElement && anchor.complete && !anchor.naturalWidth) return;
+      anchor.style.viewTransitionName = name;
+      root.dataset.route = name === 'print' ? 'print' : current === 'notes.html' ? 'return' : 'reading';
+      // 旧页面可能留在浏览器历史缓存中，结束或中断时都应释放占用的名称。
+      transition.finished.finally(() => {
+        anchor.style.removeProperty('view-transition-name');
+        delete root.dataset.route;
+      });
     }
 
-    requestAnimationFrame(() => requestAnimationFrame(fadeOut));
-
-    window.addEventListener('pageshow', function (e) {
-      if (!e.persisted && parseFloat(overlay.style.opacity) < 1) return;
-      overlay.style.transition = 'none';
-      overlay.style.opacity = '1';
-      overlay.getBoundingClientRect();
-      requestAnimationFrame(() => requestAnimationFrame(fadeOut));
+    window.addEventListener('pageswap', (event) => {
+      if (event.viewTransition && event.activation?.entry?.url) {
+        prepare(event.viewTransition, new URL(event.activation.entry.url));
+      }
     });
-
-    document.addEventListener('click', function (e) {
-      // Leave modified/non-primary clicks to the browser. Intercepting these
-      // breaks expected behaviours such as Cmd/Ctrl+click opening a new tab.
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (!(e.target instanceof Element)) return;
-
-      const link = e.target.closest('a[href]');
-      if (!link) return;
-
-      const href = link.getAttribute('href');
-      if (!href) return;
-
-      if (href.startsWith('#')) return;
-      if (href.startsWith('http') || href.startsWith('//')) return;
-      // javascript: links (e.g. <a href="javascript:history.back()">) must run
-      // natively — intercepting and doing window.location.href='javascript:...'
-      // is deprecated, CSP-blockable, and silently fails in some browsers.
-      if (href.startsWith('javascript:')) return;
-      if (link.target === '_blank') return;
-      if (link.hasAttribute('download')) return;
-
-      const currentFile = window.location.pathname.split('/').pop() || 'index.html';
-      const targetFile = (href.split('#')[0].split('?')[0]).split('/').pop();
-      if (targetFile === currentFile) return;
-
-      if (reduceMotion) return;
-      e.preventDefault();
-
-      overlay.style.transition = 'opacity 0.24s cubic-bezier(0.4, 0, 0.2, 1)';
-      overlay.style.opacity = '1';
-      overlay.style.pointerEvents = 'auto';
-
-      setTimeout(() => { window.location.href = href; }, 260);
+    window.addEventListener('pagereveal', (event) => {
+      if (!event.viewTransition) return;
+      const from = window.navigation?.activation?.from?.url || document.referrer;
+      if (from) prepare(event.viewTransition, new URL(from));
     });
   }
+  initPageTransition();
 
   // ---- Reading Progress logic ----
   function initReadingProgress() {
@@ -412,7 +401,6 @@
   function initAll() {
     initBackToTop();
     initReadingProgress();
-    initPageTransition();
     initAnalytics();
     initContactCopy();
   }

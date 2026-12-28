@@ -172,7 +172,14 @@ button { font-family: inherit; }
 .nav-link:hover, .nav-group-secondary .nav-link:hover { color: var(--text-primary); }
 .nav-link:hover::after { width: 100%; }
 .nav-link-active { color: var(--text-primary); }
-.nav-link-active::after { width: 100%; }
+.nav-link-active::after { display: none; }
+.nav-marker {
+  position: absolute;
+  inset: auto 0 -4px;
+  height: 1px;
+  background: var(--ember);
+  pointer-events: none;
+}
 
 .nav-mobile-btn {
   display: none;
@@ -414,6 +421,13 @@ button { font-family: inherit; }
 }
 
 /* ---------- Hero Entrance Animation ---------- */
+/* 站内回访直接展示姓名和文案，首次进入仍保留首页入场。 */
+html[data-home-return] .hero-text :is(.hero-name, .hero-name-line, .hero-tagline, .hero-cta) {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
 /* Only .hero-name-line animates (opacity + translate3d).
    NO animation on .hero-name container — avoids double compositing. */
 .js .hero-text > .hero-tagline,
@@ -1163,38 +1177,6 @@ button { font-family: inherit; }
   .back-to-top {
     bottom: 18px;
     right: 18px;
-  }
-}
-
-/* ============================================
-   Page Transition Overlay
-   ============================================ */
-.page-transition-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  background: #0a0a0a;
-  pointer-events: none;
-  opacity: 0;
-}
-
-/* JS adds this class before the first paint. The animation is a safety net:
-   even if the main runtime fails, the overlay releases the page by itself. */
-.page-transition-overlay--entering {
-  opacity: 1;
-  pointer-events: auto;
-  animation: page-transition-failsafe 0.5s 0.1s forwards;
-}
-
-@keyframes page-transition-failsafe {
-  0%, 80% { opacity: 1; pointer-events: auto; }
-  100% { opacity: 0; pointer-events: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page-transition-overlay--entering {
-    animation-duration: 0.01ms;
-    animation-delay: 0s;
   }
 }
 
