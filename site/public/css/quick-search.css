@@ -193,6 +193,20 @@
   padding: 0 12px 12px;
 }
 
+.quick-search-more {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: .88rem var(--font-sans);
+}
+.quick-search-more:hover, .quick-search-more:focus-visible { color: var(--ember); }
+
 .quick-search-result {
   position: relative;
   display: grid;
@@ -388,6 +402,23 @@ body.quick-search-open {
      把有限空间完整留给搜索结果。 */
   .quick-search-footer { display: none; }
 }
+
+/* 横屏键盘只会缩短可见视口，按实际剩余高度把关闭按钮移到输入框旁。 */
+.quick-search.is-compact {
+  top: var(--search-window-offset);
+  bottom: auto;
+  height: var(--search-window-height);
+  padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+}
+.is-compact .quick-search-panel { max-height: 100%; }
+.is-compact .quick-search-header { position: absolute; top: 8px; right: 8px; padding: 0; }
+.is-compact .quick-search-heading { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.is-compact .quick-search-field { flex: none; margin: 8px 60px 0 8px; padding: 8px 10px; height: 44px; }
+.is-compact .quick-search-field input { font-size: 16px; }
+.is-compact .quick-search-status { flex: none; padding: 4px 16px; }
+.is-compact .quick-search-results { min-height: 0; }
+.is-compact .quick-search-result { padding-block: 8px; }
+.is-compact .quick-search-footer { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .search-hit, .search-passage { animation: none; }

@@ -15,7 +15,8 @@
   let shareTimer;
   let closingHistory = false;
   let pendingOpen = null;
-  let previousRestoration;
+  let previousRestoration = null;
+  let galleryReturn = null;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let currentIndex = -1;
   let galleryItems = [];
@@ -160,15 +161,39 @@
     } catch (_) { /* 浏览器限制历史操作时仍可直接关闭。 */ }
   }
 
+  // WebKit 可能在收起动画后才恢复旧位置。相册保持手动恢复，下一次操作或离页时再交还。
+  function releaseGalleryScroll() {
+    if (previousRestoration === null || currentIndex !== -1 || closingHistory) return;
+    history.scrollRestoration = previousRestoration;
+    previousRestoration = null;
+  }
+
   function fromViewerURL(initial = false) {
-    // 浏览器切换历史记录是异步的，先恢复相册滚动策略，再处理期间点击的新照片。
-    if (closingHistory && previousRestoration) history.scrollRestoration = previousRestoration;
     closingHistory = false;
     const reopen = pendingOpen;
     pendingOpen = null;
     const idx = galleryItems.findIndex(item => location.hash === '#view-' + item.id);
     if (idx < 0) {
       if (!initial) closeLightbox(true);
+      if (galleryReturn) {
+        const { item, top, sequence } = galleryReturn;
+        galleryReturn = null;
+        delete lightbox.dataset.returning;
+        const search = history.state?.quickSearch;
+        if (!search && location.hash.startsWith('#photo-') && location.hash !== '#' + item.id) {
+          history.replaceState(history.state, '', '#' + item.id);
+        }
+        // 旧锚点在后退事件末尾仍会抢焦点并滚动，等本次历史切换结束再校正。
+        requestAnimationFrame(() => {
+          if (sequence !== closeSequence) return;
+          if (search || document.body.classList.contains('quick-search-open')) return;
+          if (Math.abs(scrollY - top) > 1) {
+            if (window.lenis) window.lenis.scrollTo(top, { immediate: true, force: true });
+            else window.scrollTo({ top, behavior: 'instant' });
+          }
+          if (document.activeElement !== item) item.focus({ preventScroll: true });
+        });
+      }
       if (reopen !== null) openLightbox(reopen);
       return;
     }
@@ -190,8 +215,10 @@
           try {
             history.replaceState(history.state, '', '#' + item.id);
           } catch (_) { /* 保留直达链接。 */ }
+          // 和点缩略图相同，先锁定相册的滚动恢复，再压入大图记录。
+          return openLightbox(idx);
         }
-        writeViewerURL(item, !initial);
+        writeViewerURL(item, true);
       }
     }
     openLightbox(idx, 0, true);
@@ -249,7 +276,9 @@
     const item = galleryItems[idx];
     resetShare();
     if (!wasOpen) {
-      previousRestoration = history.scrollRestoration;
+      if (previousRestoration === null) {
+        previousRestoration = history.state?.photoViewer ? 'auto' : history.scrollRestoration;
+      }
       history.scrollRestoration = 'manual';
     }
     if (!fromHistory) writeViewerURL(item, wasOpen);
@@ -326,10 +355,10 @@
     if (fromHistory !== true && history.state?.photoViewer) {
       // 立即从当前画面收起，避免等待后退事件时展开或切图动画继续播放。
       closingHistory = true;
+      lightbox.dataset.returning = '';
       history.back();
     }
     resetShare();
-    if (!closingHistory && previousRestoration) history.scrollRestoration = previousRestoration;
     const sequence = ++closeSequence;
     ++imageRequest;
     // 关闭发生在展开或切图中途时，从当前可见位置接续，不先跳回完整尺寸。
@@ -370,6 +399,11 @@
       }
     }
     currentIndex = -1;
+    if (closingHistory || fromHistory === true) {
+      galleryReturn = { item: returnItem, top: window.scrollY, sequence };
+    } else {
+      releaseGalleryScroll();
+    }
     horizontalWheelDelta = 0;
     horizontalWheelLocked = false;
     if (horizontalWheelTimer) clearTimeout(horizontalWheelTimer);
@@ -581,6 +615,21 @@
     updateOverflow();
 
     if (picker && pickerSummary) {
+      const list = picker.querySelector('.series-picker-list');
+      function positionPicker() {
+        if (!picker.open || !list) return;
+        const bounds = pickerSummary.getBoundingClientRect();
+        const top = document.getElementById('nav')?.getBoundingClientRect().bottom || 0;
+        // 预留菜单与按钮之间的空隙和屏幕边距，不把被固定导航遮住的部分算进去。
+        const above = bounds.top - top - 14;
+        const below = window.innerHeight - bounds.bottom - 14;
+        const up = below < list.scrollHeight + 2 && above > below;
+        picker.classList.toggle('opens-up', up);
+        list.style.maxHeight = Math.max(0, Math.min(320, up ? above : below)) + 'px';
+      }
+      picker.addEventListener('toggle', positionPicker);
+      window.addEventListener('resize', positionPicker);
+      window.RayScroll?.add(positionPicker);
       picker.addEventListener('click', (event) => {
         const link = event.target.closest('a[data-target]');
         if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -667,6 +716,9 @@
     fromViewerURL(true);
     window.addEventListener('popstate', () => fromViewerURL());
     window.addEventListener('hashchange', () => fromViewerURL());
+    for (const event of ['pointerdown', 'wheel', 'keydown', 'pagehide']) {
+      window.addEventListener(event, releaseGalleryScroll, { capture: true, passive: true });
+    }
     shareButton?.addEventListener('click', sharePhoto);
 
     var closeBtn = document.querySelector('.lightbox-close');

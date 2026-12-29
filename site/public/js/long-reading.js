@@ -20,6 +20,8 @@
   let points = [];
   let end = 0;
   let active = -1;
+  let selected;
+  let preview = location.hash.startsWith('#find=');
   let saved;
   let prompt;
   let timer;
@@ -29,6 +31,12 @@
   const number = n => String(n).padStart(2, '0');
 
   function goTo(top, target) {
+    preview = false;
+    // 文章较短时，目标章节未必能滚到顶部。记录实际可达的位置，兼容连续点选同一屏内的章节。
+    selected = target && {
+      index: heading.indexOf(target),
+      y: Math.max(0, Math.min(top, document.documentElement.scrollHeight - innerHeight))
+    };
     // 目录是当前文章里的阅读工具，切换章节不占用浏览器后退历史。
     if (window.lenis) {
       window.lenis.resize();
@@ -40,6 +48,7 @@
       target.tabIndex = -1;
       target.focus({ preventScroll: true });
     }
+    follow();
   }
 
   function createContents() {
@@ -124,7 +133,8 @@
     if (!toc) return;
     let next = 0;
     while (next + 1 < points.length && points[next + 1] <= scrollY + 162) next++;
-    if (scrollY + innerHeight >= end - 10 && scrollY > 100) next = points.length - 1;
+    if (selected && Math.abs(scrollY - selected.y) < 2) next = selected.index;
+    else if (scrollY > 100 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) next = points.length - 1;
     if (active !== next) {
       active = next;
       markActive();
@@ -140,7 +150,7 @@
 
   // 按小节内的相对位置保存。换屏和字体大小变化后仍从同一小节继续。
   function remember() {
-    if (minutes < 3 || scrollY < 180) return;
+    if (preview || minutes < 3 || scrollY < 180) return;
     try {
       if (scrollY + innerHeight >= end - 16) {
         localStorage.removeItem(key);
@@ -186,6 +196,24 @@
     });
     meta.after(prompt);
   }
+
+  // 查阅、重复搜索和返回搜索结果都会自动滚动，退出时也不能覆盖原书签。
+  document.addEventListener('ray:search-position', () => {
+    clearTimeout(timer);
+    preview = true;
+    selected = null;
+  });
+  function resumeOnScroll(event) {
+    if ((!preview && !selected) || event.target.closest?.('.quick-search, .reading-guide, input, textarea')) return;
+    if (event.type === 'wheel' && (!event.deltaY || event.ctrlKey)) return;
+    if (event.type === 'touchmove' && event.touches.length !== 1) return;
+    if (event.type === 'keydown' && !['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return;
+    selected = null;
+    preview = false;
+  }
+  window.addEventListener('wheel', resumeOnScroll, { passive: true });
+  window.addEventListener('touchmove', resumeOnScroll, { passive: true });
+  window.addEventListener('keydown', resumeOnScroll);
 
   if (heading.length >= 2) createContents();
   showResume();

@@ -90,7 +90,8 @@
 
   // Handle URL hash on page load
   function scrollToHashTarget(resetToTop) {
-    if (!resetToTop && document.querySelector('#lightbox.active, #lightbox.is-closing')) return;
+    // 减少动效时灯箱立即隐藏，仍需等历史切换结束再交还锚点滚动。
+    if (!resetToTop && document.querySelector('#lightbox.active, #lightbox.is-closing, #lightbox[data-returning]')) return;
     const hash = window.location.hash;
     // Resolve by id instead of treating user-controlled hashes as CSS
     // selectors; malformed/escaped hashes must never throw on page load.

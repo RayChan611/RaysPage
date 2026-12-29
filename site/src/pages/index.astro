@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { photoSeries } from '../data/photos';
+import { aboutLetter } from '../data/about';
 import { compareContentNewestFirst, formatContentDate, getPublishedEssays, getPublishedNotes } from '../lib/content';
 
 const [essays, notes] = await Promise.all([getPublishedEssays(), getPublishedNotes()]);
@@ -147,9 +148,7 @@ const pageScripts = ['js/hero-typewriter.js', 'js/button-effects.js', 'js/card-t
       <div class="about-layout">
         <div class="about-text">
           <div class="about-letter">
-            <p>我是 Ray Chan，住在广州。</p>
-            <p>记录一些正在发生的事，</p>
-            <p>和一个尚未完成的自己。</p>
+            {aboutLetter.map(line => <p>{line}</p>)}
           </div>
           <p class="about-bio"><span>Cherish · Remain</span><span>温柔永存 · 岁岁相伴</span></p>
         </div>

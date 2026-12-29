@@ -289,13 +289,22 @@
     const btn = document.getElementById('backToTop');
     if (!btn) return;
 
-    RayScroll.add(function () {
-      if (window.scrollY > 400) {
-        btn.classList.add('visible');
-      } else {
-        btn.classList.remove('visible');
+    const pagination = document.querySelector('.article-pagination');
+    let overlaps = false;
+    function updateButton() {
+      btn.classList.toggle('visible', window.scrollY > 400 && !overlaps);
+    }
+    if (pagination && 'IntersectionObserver' in window) {
+      // 翻篇区进入窄屏时让出完整触控区域，避免透明的按钮边缘截获标题点击。
+      function checkPager() {
+        const rect = pagination.getBoundingClientRect();
+        overlaps = rect.top < innerHeight && rect.bottom > 0 && rect.right > btn.getBoundingClientRect().left;
+        updateButton();
       }
-    });
+      new IntersectionObserver(checkPager).observe(pagination);
+      window.addEventListener('resize', checkPager, { passive: true });
+    }
+    RayScroll.add(updateButton);
 
     const reduceMotion = !!(window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches);

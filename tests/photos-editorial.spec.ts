@@ -247,10 +247,15 @@ test('桌面惯性滚动中打开照片会冻结背景，关闭保留位置及�
   await page.mouse.move(100, 700);
   await page.mouse.wheel(0, 600);
   await page.waitForTimeout(80);
-  // 直接点击仍在视口里的首图，不等待惯性滚动完成。
-  const bounds = await first.locator('.gallery-image').boundingBox();
-  if (!bounds) throw new Error('首张照片没有显示');
-  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  // 惯性滚动中图片中心可能已被吸顶导航盖住，点击仍能看到的那部分。
+  const point = await first.locator('.gallery-image').evaluate(image => {
+    const rect = image.getBoundingClientRect();
+    const top = Math.max(rect.top, document.getElementById('seriesNav')!.getBoundingClientRect().bottom, 0);
+    const bottom = Math.min(rect.bottom, innerHeight);
+    if (bottom <= top) throw new Error('首张照片没有可点击的区域');
+    return { x: rect.left + rect.width / 2, y: (top + bottom) / 2 };
+  });
+  await page.mouse.click(point.x, point.y);
   await expect(page.locator('#lightbox')).toHaveClass(/active/);
   const openedAt = await page.evaluate(() => scrollY);
   // 标签恢复时，全站管理器先启动动画，灯箱必须随后继续暂停背景。

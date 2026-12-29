@@ -5,6 +5,7 @@ import {
   getPublishedNotes,
 } from '../lib/content';
 import { photoCount, photoSeries } from '../data/photos';
+import { aboutLetter } from '../data/about';
 
 export const prerender = true;
 
@@ -43,8 +44,26 @@ export async function GET() {
       description: 'Ground-up rebuild · 产品、工程、交易与摄影。',
       href: '/index.html',
       meta: 'Home',
-      keywords: ['home', 'about', 'contact', '首页', '关于', '联系', 'Ray Chan'],
+      keywords: ['home', '首页', 'Ray Chan'],
       featured: true,
+    },
+    {
+      type: 'page',
+      title: '关于我',
+      description: aboutLetter.join(''),
+      href: '/index.html#about',
+      meta: 'About Me',
+      keywords: ['关于', '自白'],
+      featured: false,
+    },
+    {
+      type: 'page',
+      title: '联系我',
+      description: '邮箱、微信与社交平台。',
+      href: '/index.html#contact',
+      meta: 'Get In Touch',
+      keywords: ['联系方式', 'contact', 'email', 'wechat'],
+      featured: false,
     },
     {
       type: 'page',
