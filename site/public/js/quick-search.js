@@ -27,6 +27,7 @@
     essay: '随笔',
     note: '笔记',
     photo: '摄影',
+    frame: '照片',
   };
 
   function setBackgroundInert(enabled) {
@@ -90,6 +91,8 @@
     if (item._title === query) score += 120;
     else if (item._title.indexOf(query) === 0) score += 70;
     else if (item._title.indexOf(query) !== -1) score += 45;
+    // 搜索系列名时，整组作品排在同名的单张照片前。
+    if (item.type === 'photo' && item._title.includes(query)) score += 10;
     tokens.forEach(function (token) {
       if (item._title.indexOf(token) !== -1) score += 16;
       if (normalise(item.meta).indexOf(token) !== -1) score += 6;
@@ -141,6 +144,60 @@
     return (start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
   }
 
+  // 结果保留原文大小写，所有命中内容都作为文本节点写入。
+  function highlightText(target, value, query) {
+    var words = normalise(query).split(' ').filter(Boolean);
+    var plain = String(value || '');
+    var lower = plain.toLocaleLowerCase();
+    var cursor = 0;
+    while (cursor < plain.length) {
+      var first = plain.length;
+      var size = 0;
+      words.forEach(function (word) {
+        var at = lower.indexOf(word, cursor);
+        if (at !== -1 && (at < first || (at === first && word.length > size))) {
+          first = at;
+          size = word.length;
+        }
+      });
+      target.append(plain.slice(cursor, first));
+      if (!size) break;
+      var mark = document.createElement('mark');
+      mark.textContent = plain.slice(first, first + size);
+      target.append(mark);
+      cursor = first + size;
+    }
+  }
+
+  function selectResult(event, item, query, index) {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    var link = event.currentTarget;
+    var samePage = link.pathname === location.pathname && link.search === location.search;
+    var phrase = normalise(query);
+    var content = normalise(item.content);
+    // 按标题打开仍从页首阅读。仅在确实命中正文时附加文内定位。
+    if (content && phrase && !link.hash && !item._title.includes(phrase)) {
+      var word = [phrase].concat(phrase.split(' ')).find(function (term) {
+        return term && content.includes(term) && !item._title.includes(term);
+      });
+      if (word) link.hash = 'find=' + encodeURIComponent(word);
+    }
+    if (link.href !== location.href || link.hash.startsWith('#find=')) {
+      try {
+        history.replaceState({ ...history.state, quickSearch: {
+          query: input.value, index: index, scroll: results.scrollTop, y: window.scrollY
+        } }, '');
+      } catch (_) { /* 不支持历史记录写入时仍可正常打开结果。 */ }
+    }
+    closeSearch();
+    if (samePage && link.hash.startsWith('#find=')) {
+      // 重复打开同一个词不会触发 hashchange，主动执行一次定位。
+      try { history.pushState(null, '', link.hash); } catch (_) { return; }
+      event.preventDefault();
+      revealHit();
+    }
+  }
+
   function render(items, query) {
     results.textContent = '';
     activeIndex = -1;
@@ -154,22 +211,34 @@
     items.forEach(function (item, index) {
       var link = document.createElement('a');
       link.className = 'quick-search-result';
+      if (typeof item.href !== 'string' || !/^\/(?![\\/])/.test(item.href)) return;
       link.href = item.href;
+      if (link.origin !== location.origin) return;
       link.id = 'quick-search-result-' + index;
       link.dataset.resultIndex = String(index);
 
       var type = document.createElement('span');
       type.className = 'quick-search-result-type';
-      type.textContent = TYPE_LABELS[item.type] || item.type;
+      if (item.type === 'frame' && /^\/photos\/[\w./-]+\.webp$/.test(item.thumbnail)) {
+        var thumbnail = document.createElement('img');
+        thumbnail.className = 'quick-search-thumb';
+        thumbnail.alt = '';
+        thumbnail.loading = 'lazy';
+        thumbnail.decoding = 'async';
+        thumbnail.src = item.thumbnail;
+        type.appendChild(thumbnail);
+      } else {
+        type.textContent = TYPE_LABELS[item.type] || item.type;
+      }
 
       var main = document.createElement('span');
       main.className = 'quick-search-result-main';
       var title = document.createElement('span');
       title.className = 'quick-search-result-title';
-      title.textContent = item.title;
+      highlightText(title, item.title, query);
       var description = document.createElement('span');
       description.className = 'quick-search-result-description';
-      description.textContent = resultSnippet(item, query);
+      highlightText(description, resultSnippet(item, query), query);
       main.appendChild(title);
       main.appendChild(description);
 
@@ -180,7 +249,7 @@
       link.appendChild(type);
       link.appendChild(main);
       link.appendChild(meta);
-      link.addEventListener('click', closeSearch);
+      link.addEventListener('click', function (event) { selectResult(event, item, query, index); });
       link.addEventListener('focus', function () { setActive(index); });
       results.appendChild(link);
     });
@@ -203,36 +272,44 @@
     links[activeIndex].scrollIntoView({ block: 'nearest' });
   }
 
-  function updateResults() {
+  function updateResults(previous) {
     if (composing) return;
     var query = input.value;
     var request = ++searchRequest;
     loadIndex().then(function (loaded) {
       if (!loaded || request !== searchRequest || composing) return;
       render(getMatches(query), query.trim());
+      if (previous && Number.isInteger(previous.index) && resultLinks().length) {
+        setActive(Math.min(previous.index, resultLinks().length - 1), true);
+        results.scrollTop = previous.scroll;
+      }
     });
   }
 
-  function openSearch(opener) {
+  function openSearch(opener, previous) {
     clearTimeout(closeTimer);
     closeTimer = null;
     if (root.classList.contains('is-active') || openFrame !== null) return;
     if (document.querySelector('.lightbox.active')) return;
     lastFocused = opener instanceof HTMLElement && opener !== document.body ? opener : trigger;
     root.hidden = false;
+    if (previous) input.value = previous.query;
+    sizePanel();
     root.removeAttribute('inert');
     root.setAttribute('aria-hidden', 'false');
     trigger.setAttribute('aria-expanded', 'true');
     document.body.classList.add('quick-search-open');
     setBackgroundInert(true);
+    // 在触摸事件内聚焦，便于手机浏览器直接调起键盘。
+    if (!previous) input.focus({ preventScroll: true });
     root.getBoundingClientRect();
     openFrame = requestAnimationFrame(function () {
       openFrame = null;
       if (root.hidden || root.getAttribute('aria-hidden') === 'true') return;
       root.classList.add('is-active');
-      input.focus();
+      if (document.activeElement !== input && (!previous || !resultLinks().length)) input.focus({ preventScroll: true });
     });
-    updateResults();
+    updateResults(previous);
   }
 
   function closeSearch() {
@@ -256,12 +333,114 @@
     returnTarget.focus({ preventScroll: true });
   }
 
+  function sizePanel() {
+    if (root.hidden || !window.visualViewport) return;
+    root.style.setProperty('--search-window-height', window.visualViewport.height + 'px');
+    root.style.setProperty('--search-window-offset', window.visualViewport.offsetTop + 'px');
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', sizePanel);
+    window.visualViewport.addEventListener('scroll', sizePanel);
+  }
+
+  function positionPage(top) {
+    if (window.lenis) {
+      window.lenis.resize();
+      window.lenis.scrollTo(top, { force: true, immediate: true });
+    } else {
+      window.scrollTo({ top: top, behavior: 'instant' });
+    }
+  }
+
+  var activeHit = null;
+  var hitTimer;
+  function clearHit() {
+    clearTimeout(hitTimer);
+    if (!activeHit) return;
+    var parent = activeHit.parentNode;
+    activeHit.replaceWith(activeHit.textContent);
+    if (parent) parent.normalize();
+    activeHit = null;
+  }
+
+  function revealHit() {
+    clearHit();
+    if (!location.hash.startsWith('#find=')) return;
+    var body = document.querySelector('.essay-body, .note-body');
+    if (!body) return;
+    var phrase;
+    try { phrase = normalise(decodeURIComponent(location.hash.slice(6))); } catch (_) { return; }
+    if (!phrase) return;
+
+    // 在真实文本中查找，不将搜索词拼接到选择器或 HTML 中。
+    var walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    var node;
+    while ((node = walker.nextNode())) {
+      var index = node.data.toLocaleLowerCase().indexOf(phrase);
+      if (index === -1 || index + phrase.length > node.length) continue;
+      var range = document.createRange();
+      range.setStart(node, index);
+      range.setEnd(node, index + phrase.length);
+      activeHit = document.createElement('mark');
+      activeHit.className = 'search-hit';
+      range.surroundContents(activeHit);
+      var top = activeHit.getBoundingClientRect().top + window.scrollY;
+      positionPage(top - Math.min(136, innerHeight * .28));
+      hitTimer = setTimeout(clearHit, 1900);
+      return;
+    }
+    // 英文词组可能被粗体等行内标签隔开，此时保留原排版并提示整段。
+    var target = Array.from(body.querySelectorAll('h2,h3,p,li')).find(function (entry) {
+      return normalise(entry.textContent).includes(phrase);
+    });
+    if (target) {
+      positionPage(target.getBoundingClientRect().top + scrollY - 136);
+      target.classList.add('search-passage');
+      setTimeout(function () { target.classList.remove('search-passage'); }, 1900);
+    }
+  }
+
+  function restoreSearch() {
+    var saved = history.state?.quickSearch;
+    if (!saved || typeof saved.query !== 'string') return false;
+    var next = { ...history.state };
+    delete next.quickSearch;
+    try { history.replaceState(next, ''); } catch (_) { /* 仍可读取本次返回记录。 */ }
+    clearHit();
+    if (Number.isFinite(saved.y)) positionPage(saved.y);
+    openSearch(trigger, saved);
+    return true;
+  }
+
+  // 只在返回到选中结果的那一条历史记录时恢复，普通刷新不会弹出面板。
+  window.addEventListener('pageshow', function (event) {
+    var navigation = performance.getEntriesByType('navigation')[0];
+    if (event.persisted || navigation?.type === 'back_forward') {
+      if (!restoreSearch() && event.persisted) revealHit();
+    }
+  });
+  window.addEventListener('popstate', function () {
+    // 同页搜索照片时，等相册先结束大图模式，再恢复搜索和原有滚动位置。
+    if (history.state?.quickSearch && document.querySelector('.lightbox.active')) {
+      requestAnimationFrame(restoreSearch);
+      return;
+    }
+    if (restoreSearch()) return;
+    if (root.classList.contains('is-active')) closeSearch();
+    revealHit();
+  });
+  if (location.hash.startsWith('#find=') && !history.state?.quickSearch) {
+    var initialHash = location.hash;
+    Promise.race([document.fonts.ready, new Promise(function (done) { setTimeout(done, 280); })])
+      .then(function () { if (initialHash === location.hash) revealHit(); });
+  }
+
   // Safari 点击按钮时可能仍把焦点留在页面上，显式记录搜索按钮。
   trigger.addEventListener('click', function () { openSearch(trigger); });
   Array.prototype.forEach.call(root.querySelectorAll('[data-search-close]'), function (button) {
     button.addEventListener('click', closeSearch);
   });
-  input.addEventListener('input', updateResults);
+  input.addEventListener('input', function () { updateResults(); });
   input.addEventListener('compositionstart', function () { composing = true; });
   input.addEventListener('compositionend', function () {
     composing = false;

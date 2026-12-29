@@ -90,12 +90,23 @@
 
   // Handle URL hash on page load
   function scrollToHashTarget(resetToTop) {
+    if (!resetToTop && document.querySelector('#lightbox.active, #lightbox.is-closing')) return;
     const hash = window.location.hash;
     // Resolve by id instead of treating user-controlled hashes as CSS
     // selectors; malformed/escaped hashes must never throw on page load.
     const target = getHashTarget(hash);
     if (!target) return;
     // 从轮播进入画廊时直接定位。避免先滚到顶部，再用 800ms 穿过其他照片。
+    if (resetToTop && target.classList.contains('series-section')) {
+      const offset = getFixedOffset(target);
+      target.style.scrollMarginTop = offset + 'px';
+      const opening = target.querySelector('.gallery-item');
+      opening?.classList.add('visible');
+      const image = opening?.querySelector('img');
+      if (image) image.loading = 'eager';
+      target.scrollIntoView({ behavior: 'instant', block: 'start' });
+      return;
+    }
     if (target.classList.contains('gallery-item')) {
       const image = target.querySelector('img');
       if (image) image.loading = 'eager';

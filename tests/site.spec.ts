@@ -310,7 +310,7 @@ test('collection search status starts empty and announces a no-match result', as
 
   for (const collection of collections) {
     await openPage(page, collection.path);
-    const input = page.getByRole('textbox', { name: collection.filter });
+    const input = page.getByLabel(collection.filter, { exact: true });
     const status = page.locator('#searchNoResults');
     await expect(status).toHaveText('');
 
@@ -446,8 +446,13 @@ test('all photo cards are present in static markup and the lightbox interactions
   const response = await request.get('/photos.html');
   const html = await response.text();
   expect((html.match(/class="gallery-item /g) || []).length).toBe(55);
-  expect((html.match(/-400\.webp 400w/g) || []).length).toBe(55);
-  expect((html.match(/-600\.webp 600w/g) || []).length).toBe(55);
+  const covers = html.match(/<nav class="series-covers"[\s\S]*?<\/nav>/)?.[0] || '';
+  expect((covers.match(/class="series-cover"/g) || []).length).toBe(6);
+  const gallery = html.replace(covers, '');
+  for (const variant of [/-400\.webp 400w/g, /-600\.webp 600w/g]) {
+    expect(covers.match(variant)).toHaveLength(6);
+    expect(gallery.match(variant)).toHaveLength(55);
+  }
   expect((html.match(/-medium\.webp \d+w/g) || []).length).toBe(45);
   expect(html).not.toContain('/photos/f1-2025-shanghai/f1-2.jpeg');
   expect(html).not.toContain('/photos/photo-4.webp');

@@ -30,6 +30,12 @@ test('影集保留全部照片、完整比例和图外题注', async ({ page }, 
     expect(layout.objectFit).toBe('contain');
   }
   if (testInfo.project.use.isMobile) {
+    // 先检查封面在首屏，再从封面进入原来的连续画廊。
+    const cover = page.locator('.series-cover[href="#series-lanpu"]');
+    await expect(cover).toBeInViewport();
+    await cover.tap();
+    await expect(page).toHaveURL(/#series-lanpu$/);
+    await expect(cards.first()).toBeInViewport();
     const firstImage = await cards.first().locator('.gallery-image').boundingBox();
     expect(firstImage?.y).toBeLessThan(470);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
@@ -235,13 +241,16 @@ test('桌面惯性滚动中打开照片会冻结背景，关闭保留位置及�
   test.skip(testInfo.project.name !== 'desktop', '只有桌面启用 Lenis 滚动插值');
   await page.goto('/photos.html', { waitUntil: 'domcontentloaded' });
   const first = page.locator('.gallery-item').first();
+  await first.scrollIntoViewIfNeeded();
   await expect(first).toBeInViewport();
   await page.waitForTimeout(800);
   await page.mouse.move(100, 700);
   await page.mouse.wheel(0, 600);
   await page.waitForTimeout(80);
   // 直接点击仍在视口里的首图，不等待惯性滚动完成。
-  await page.mouse.click(100, 700);
+  const bounds = await first.locator('.gallery-image').boundingBox();
+  if (!bounds) throw new Error('首张照片没有显示');
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await expect(page.locator('#lightbox')).toHaveClass(/active/);
   const openedAt = await page.evaluate(() => scrollY);
   // 标签恢复时，全站管理器先启动动画，灯箱必须随后继续暂停背景。

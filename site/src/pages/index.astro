@@ -26,7 +26,7 @@ const meta = {
   // with a stale cache for the root URL. Home resolves to index.html.
   ogUrl: 'https://www.raychan.top/index.html',
   twitterImage: 'https://www.raychan.top/assets/og/default.png',
-  extraCss: [],
+  extraCss: ['css/about-letter.css'],
   current: 'home',
   preloadPhoto: true,
   preloadPhotoMobile: '/assets/ray-photo-mobile.556d94fb.webp',
@@ -120,7 +120,7 @@ const pageScripts = ['js/hero-typewriter.js', 'js/button-effects.js', 'js/card-t
                   <div class="recent-meta"><span class="recent-kind">文字</span><time datetime={recentEssay.data.date.toISOString()}>{formatContentDate(recentEssay.data.date)}</time></div>
                   <h3 class="recent-title"><span class="recent-title-text">{recentEssay.data.title}</span> <span class="recent-link-icon" aria-hidden="true">↗</span></h3>
                   <p class="recent-excerpt">{recentEssay.data.excerpt}</p>
-                  <span class="recent-action">阅读全文 <span aria-hidden="true">→</span></span>
+                  <span class="recent-action">{recentEssay.data.presentation === 'quote' ? '单独看这句' : '阅读全文'} <span aria-hidden="true">→</span></span>
                 </a>
               )}
               {recentNote && (
@@ -146,14 +146,12 @@ const pageScripts = ['js/hero-typewriter.js', 'js/button-effects.js', 'js/card-t
 
       <div class="about-layout">
         <div class="about-text">
+          <div class="about-letter">
+            <p>我是 Ray Chan，住在广州。</p>
+            <p>记录一些正在发生的事，</p>
+            <p>和一个尚未完成的自己。</p>
+          </div>
           <p class="about-bio"><span>Cherish · Remain</span><span>温柔永存 · 岁岁相伴</span></p>
-          <div class="about-tags">
-            <span class="tag">Project Manager</span>
-          </div>
-          <div class="about-focus">
-            <span class="about-focus-label">Currently focused on</span>
-            <p class="about-focus-text">量化策略 · 全栈工程</p>
-          </div>
         </div>
 
         <div class="about-experience">

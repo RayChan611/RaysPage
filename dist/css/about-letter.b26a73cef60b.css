@@ -1,0 +1,9 @@
+.about-letter { color:#d4d0cb; font: 400 1.13rem/1.95 var(--font-serif-cn); max-width:31em; }
+.about-letter p + p { margin-top:12px; }
+.about-letter p:first-child { font-size:1.41rem; color:#eee7dd; }
+#about .about-bio { gap:6px 20px; color:var(--text-secondary); font-size:.83rem; margin:25px 0 0; }
+@media (max-width: 768px) {
+  .about-letter { font-size: min(1.065rem, 5vw); }
+  .about-letter p:first-child { font-size: 1.26rem; }
+  #about .about-bio { flex-direction: row; }
+}

@@ -107,3 +107,17 @@
      不自然的页面比例；手机端固定为 16px。 */
   .search-input { font-size: 16px; }
 }
+
+.essay-kinds { position:relative; display:none; align-items:center; gap:clamp(18px,5vw,32px); border-bottom:1px solid var(--border); margin-bottom:18px; }
+.js .essay-kinds { display:flex; }
+.essay-kinds button { cursor:pointer; min-height:46px; font:400 .94rem var(--font-sans); background:none; border:0; color:var(--text-secondary); }
+.essay-kinds button[aria-pressed=true], .essay-kinds button:hover { color:#fff6ed; }
+.essay-kinds button:focus-visible { outline:1px solid var(--ember); outline-offset:3px; }
+.kind-marker { position:absolute; bottom:-1px; height:2px; left:0; width:2em; background:#e47d61; }
+.kind-total { font:400 .78rem var(--font-mono); margin-left:auto; color:var(--text-secondary); }
+@media(prefers-reduced-motion:no-preference) {
+  .kind-marker { transition:transform .28s var(--motion-ease), width .28s; }
+}
+@media(max-width:768px) {
+  .essay-kinds { margin-bottom:14px; }
+}

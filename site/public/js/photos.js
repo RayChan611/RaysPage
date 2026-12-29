@@ -11,6 +11,11 @@
   const lightboxCounter = document.getElementById('lightboxCounter');
   const lightboxTitle = document.getElementById('lightboxTitle');
   const lightboxStatus = document.getElementById('lightboxStatus');
+  const shareButton = document.querySelector('.lightbox-share');
+  let shareTimer;
+  let closingHistory = false;
+  let pendingOpen = null;
+  let previousRestoration;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let currentIndex = -1;
   let galleryItems = [];
@@ -147,8 +152,88 @@
     });
   }
 
-  function openLightbox(idx, direction = 0) {
+  // 只在第一次放大时增加历史。切图直接替换同一条记录，后退一次即可退出灯箱。
+  function writeViewerURL(item, replace) {
+    const method = replace ? 'replaceState' : 'pushState';
+    try {
+      history[method]({ ...history.state, photoViewer: true }, '', '#view-' + item.id);
+    } catch (_) { /* 浏览器限制历史操作时仍可直接关闭。 */ }
+  }
+
+  function fromViewerURL(initial = false) {
+    // 浏览器切换历史记录是异步的，先恢复相册滚动策略，再处理期间点击的新照片。
+    if (closingHistory && previousRestoration) history.scrollRestoration = previousRestoration;
+    closingHistory = false;
+    const reopen = pendingOpen;
+    pendingOpen = null;
+    const idx = galleryItems.findIndex(item => location.hash === '#view-' + item.id);
+    if (idx < 0) {
+      if (!initial) closeLightbox(true);
+      if (reopen !== null) openLightbox(reopen);
+      return;
+    }
+    if (idx === currentIndex) return;
+    const item = galleryItems[idx];
+    if (!lightbox.classList.contains('active')) {
+      item.classList.add('visible');
+      item.querySelector('img').loading = 'eager';
+      if (initial || !history.state?.photoViewer) {
+        const offset = document.getElementById('seriesNav').offsetHeight + 60;
+        const gap = Math.max(16, (innerHeight - offset - item.offsetHeight) / 2);
+        const top = item.getBoundingClientRect().top + window.scrollY - offset - gap;
+        if (window.lenis) window.lenis.scrollTo(top, { immediate: true, force: true });
+        else window.scrollTo({ top, behavior: 'instant' });
+      }
+      if (!history.state?.photoViewer) {
+        // 初次打开分享链接时，补齐一层相册历史。同页搜索已有来源记录，不重复插入。
+        if (initial) {
+          try {
+            history.replaceState(history.state, '', '#' + item.id);
+          } catch (_) { /* 保留直达链接。 */ }
+        }
+        writeViewerURL(item, !initial);
+      }
+    }
+    openLightbox(idx, 0, true);
+  }
+
+  function resetShare() {
+    clearTimeout(shareTimer);
+    if (!shareButton) return;
+    shareButton.classList.remove('is-copied');
+    shareButton.querySelector('span').textContent = '分享';
+  }
+
+  async function sharePhoto() {
+    const item = galleryItems[currentIndex];
+    if (!item) return;
+    const url = new URL(location.pathname + '#view-' + item.id, location.origin).href;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ title: item.dataset.title, url });
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      if (galleryItems[currentIndex] !== item) return;
+      resetShare();
+      shareButton.classList.add('is-copied');
+      shareButton.querySelector('span').textContent = '已复制链接';
+      shareTimer = setTimeout(resetShare, 1800);
+    } catch (_) {
+      window.prompt('请复制这张照片的链接', url);
+    }
+  }
+
+  function openLightbox(idx, direction = 0, fromHistory = false) {
     if (!lightbox || !lightboxImg || !galleryItems[idx]) return;
+    if (closingHistory && !fromHistory) {
+      pendingOpen = idx;
+      return;
+    }
     const wasOpen = lightbox.classList.contains('active');
     ++closeSequence;
     if (lightboxHideTimer) {
@@ -162,6 +247,12 @@
     // 切换照片时不覆盖初始触发器，避免焦点返回已经隐藏的灯箱按钮。
     if (!wasOpen) lastFocused = document.activeElement;
     const item = galleryItems[idx];
+    resetShare();
+    if (!wasOpen) {
+      previousRestoration = history.scrollRestoration;
+      history.scrollRestoration = 'manual';
+    }
+    if (!fromHistory) writeViewerURL(item, wasOpen);
     const thumbnail = item.querySelector('img');
     const origin = thumbnail && thumbnail.getBoundingClientRect();
     // 同一张照片只交给一个图层绘制，避免透明遮罩下的缩略图与大图重叠。
@@ -230,8 +321,15 @@
     });
   }
 
-  function closeLightbox() {
+  function closeLightbox(fromHistory = false) {
     if (!lightbox || !lightbox.classList.contains('active')) return;
+    if (fromHistory !== true && history.state?.photoViewer) {
+      // 立即从当前画面收起，避免等待后退事件时展开或切图动画继续播放。
+      closingHistory = true;
+      history.back();
+    }
+    resetShare();
+    if (!closingHistory && previousRestoration) history.scrollRestoration = previousRestoration;
     const sequence = ++closeSequence;
     ++imageRequest;
     // 关闭发生在展开或切图中途时，从当前可见位置接续，不先跳回完整尺寸。
@@ -355,6 +453,9 @@
       return;
     }
     if (!event.target.closest('#lightboxImg')) return;
+    // 屏幕左右边缘让给系统返回与前进手势。
+    const startX = event.touches[0].clientX;
+    if (startX < 21 || startX > innerWidth - 21) return;
     cancelImageAnimation();
     const touch = event.touches[0];
     touchGesture = { x: touch.clientX, y: touch.clientY, dx: 0, started: performance.now(), axis: null };
@@ -517,9 +618,56 @@
     }
   }
 
+  function initSeriesCovers() {
+    document.querySelectorAll('.series-cover').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const section = document.getElementById(link.hash.slice(1));
+        const item = section?.querySelector('.gallery-item');
+        const target = item?.querySelector('img');
+        const source = link.querySelector('img');
+        if (!section || !item || !target || !source) return;
+        event.preventDefault();
+        target.loading = 'eager';
+        const show = () => {
+          if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+          const nav = document.getElementById('seriesNav');
+          const offset = parseFloat(getComputedStyle(nav).top) + nav.offsetHeight;
+          const top = section.getBoundingClientRect().top + window.scrollY - offset;
+          if (window.lenis) window.lenis.scrollTo(top, { immediate: true, force: true });
+          else window.scrollTo({ top, behavior: 'instant' });
+          section.querySelector('.series-header')?.classList.add('visible');
+          item.classList.add('visible');
+          item.getAnimations({ subtree: true }).forEach(animation => animation.finish());
+          section.focus({ preventScroll: true });
+        };
+        if (!document.startViewTransition || reducedMotion.matches) {
+          show();
+          return;
+        }
+        source.style.viewTransitionName = 'print';
+        const transition = document.startViewTransition(() => {
+          source.style.removeProperty('view-transition-name');
+          target.style.viewTransitionName = 'print';
+          show();
+        });
+        transition.ready.catch(() => {});
+        transition.finished.finally(() => {
+          source.style.removeProperty('view-transition-name');
+          target.style.removeProperty('view-transition-name');
+        });
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initGallery();
     initSeriesNav();
+    initSeriesCovers();
+    fromViewerURL(true);
+    window.addEventListener('popstate', () => fromViewerURL());
+    window.addEventListener('hashchange', () => fromViewerURL());
+    shareButton?.addEventListener('click', sharePhoto);
 
     var closeBtn = document.querySelector('.lightbox-close');
     var prevBtn = document.querySelector('.lightbox-prev');
@@ -546,7 +694,7 @@
     if (lightbox) {
       lightbox.addEventListener('click', (e) => {
         if (Date.now() < suppressClickUntil && !e.target.closest('button')) return;
-        if (!e.target.closest('#lightboxImg, .lightbox-info, .lightbox-close, .lightbox-prev, .lightbox-next')) {
+        if (!e.target.closest('#lightboxImg, .lightbox-info, .lightbox-close, .lightbox-share, .lightbox-prev, .lightbox-next')) {
           closeLightbox();
         }
       });
