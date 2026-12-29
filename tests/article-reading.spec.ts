@@ -8,10 +8,9 @@ test('鼠标返回目录时保留筛选与滚动位置，不显示焦点框', as
   await expect(page.locator('[data-essay-link="embers-remain"]')).toHaveAttribute('inert', '');
   await card.scrollIntoViewIfNeeded();
   await expect.poll(() => card.evaluate((element) => Math.round(element.getBoundingClientRect().height))).toBeGreaterThan(50);
-  const transitionName = await card.locator('h2').evaluate((element) => getComputedStyle(element).viewTransitionName);
+  await expect(page.locator('[data-essay-title][style*="view-transition-name"]')).toHaveCount(0);
   await card.click();
   await expect(page).toHaveURL(/essay-qingsimeng\.html$/);
-  await expect(page.locator('h1')).toHaveCSS('view-transition-name', transitionName);
   await expect(page.locator('#navLinks a[href="essays.html"]')).toHaveAttribute('aria-current', 'location');
   await expect(page.locator('#pageTransitionOverlay')).toBeHidden();
   await page.locator('.note-back-fixed').click();
@@ -130,21 +129,42 @@ test('长引文使用紧凑字号，不沿用三行短句的展示字号', async
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 });
 
-test('支持原生转场的浏览器实际捕获共享标题', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', '原生转场能力只需检查一次');
+test('随笔进出时只移动选中的标题，搜索脚本迟到也能回到原位', async ({ page }, testInfo) => {
+  test.skip(!['desktop', 'mobile'].includes(testInfo.project.name), '在桌面和手机 Chromium 中检查原生转场');
   await page.addInitScript(() => {
     window.addEventListener('pagereveal', (event) => {
-      const transition = (event as Event & { viewTransition?: ViewTransition }).viewTransition;
-      if (transition) {
-        transition.ready.then(() => sessionStorage.setItem('test:reading-transition', 'ready'));
-      }
+      const transition = (event as PageRevealEvent).viewTransition;
+      if (!transition) return;
+      transition.ready.then(() => {
+        const root = document.documentElement;
+        const titles = document.querySelectorAll('[data-essay-title][style*="view-transition-name"]');
+        const group = getComputedStyle(root, '::view-transition-group(chapter)');
+        const source = getComputedStyle(root, '::view-transition-old(chapter)');
+        const target = getComputedStyle(root, '::view-transition-new(chapter)');
+        if (source.width.endsWith('px') && target.width.endsWith('px')) {
+          sessionStorage.setItem('test:essay:' + root.dataset.route, JSON.stringify([
+            titles.length, titles[0]?.getAttribute('data-essay-title'), group.animationDuration,
+          ]));
+        }
+      });
     });
   });
-  await page.goto('/essays.html', { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-essay-link="no-belief"]').click();
-  await expect(page).toHaveURL(/essay-no-belief\.html$/);
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('test:reading-transition'))).toBe('ready');
-  await expect(page.locator('.essay-hero-title')).toHaveCSS('opacity', '1');
+  await page.goto('/essays.html');
+  await page.locator('#searchInput').fill('Poetry');
+  await expect(page.locator('[data-essay-link="embers-remain"]')).toHaveAttribute('inert', '');
+  await page.locator('#entry-qingsimeng').click();
+  await expect(page).toHaveURL(/essay-qingsimeng\.html$/);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('test:essay:reading')))
+    .toBe(JSON.stringify([1, 'qingsimeng', '0.39s']));
+  await page.route(/\/js\/search(?:\.[a-f0-9]{12})?\.js$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 380));
+    await route.continue();
+  });
+  await page.locator('.note-back-fixed').click();
+  await expect(page).toHaveURL(/\/essays\.html$/);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('test:essay:return')))
+    .toBe(JSON.stringify([1, 'qingsimeng', '0.32s']));
+  await expect(page.locator('#searchInput')).toHaveValue('Poetry');
 });
 
 test('禁用存储和减少动态效果时文章仍能普通往返', async ({ page }) => {
