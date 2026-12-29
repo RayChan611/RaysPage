@@ -265,8 +265,9 @@ button { font-family: inherit; }
   }
   .nav-mobile-btn span:first-child { top: 12px; }
   .nav-mobile-btn span:last-child { bottom: 12px; }
-  .nav { padding: 8px 20px; }
-  .nav.scrolled { padding: 6px 20px; }
+  /* 滑动时只改变底色，避免转场中的导航和正文反复重新排版。 */
+  .nav { border-bottom: 1px solid transparent; }
+  .nav, .nav.scrolled { padding: 6px 20px; }
   .nav-right { gap: 4px; }
   /* 无 JavaScript 或导航脚本失败时，保留一个可横向滚动的静态导航条；
      同时隐藏无法工作的菜单和搜索按钮。 */
@@ -845,7 +846,18 @@ html[data-home-return] .hero-text :is(.hero-name, .hero-name-line, .hero-tagline
   line-height: 1.4;
   margin-bottom: 10px;
 }
+.recent-title-text { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 .recent-link-icon { font: 0.75em var(--font-mono); color: var(--text-secondary); }
+#recent { scroll-margin-top: 56px; }
+@media (max-width: 768px) {
+  #recent { scroll-margin-top: 18px; }
+}
+html[data-home-return] #recent .section-header,
+html[data-home-return] #recent .section-title {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
 .recent-excerpt {
   font-size: 1rem;
   line-height: 1.75;

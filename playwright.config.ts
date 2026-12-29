@@ -32,7 +32,7 @@ export default defineConfig({
     },
     {
       name: 'mobile-webkit',
-      testMatch: '**/release-safety.spec.ts',
+      testMatch: ['**/release-safety.spec.ts', '**/entry-transitions.spec.ts'],
       use: {
         browserName: 'webkit',
         viewport: { width: 390, height: 844 },

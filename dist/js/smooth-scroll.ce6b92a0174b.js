@@ -103,6 +103,8 @@
       const offset = getFixedOffset(target);
       const gap = Math.max(20, (innerHeight - offset - target.offsetHeight) / 2);
       const top = target.getBoundingClientRect().top + scrollY - offset - gap;
+      // Safari 载入后可能再定位一次锚点，保持与首帧使用同一个居中偏移。
+      target.style.scrollMarginTop = (offset + gap) + 'px';
       if (lenis) {
         lenis.resize();
         lenis.scrollTo(top, { immediate: true, force: true });
@@ -111,8 +113,14 @@
       }
       return;
     }
-    // 浏览器返回首页时优先使用点击照片时的位置，避免 #recent 再次触发滚动。
-    if (resetToTop && target.id === 'recent' && history.state?.recentPhoto) return;
+    // 跨页转场依赖稳定的截图位置。锚点由浏览器按 scroll-margin 定位，
+    // 返回时保留点击前的滚动位置，不再从页顶启动第二段滚动。
+    if (target.id === 'recent' || target.classList.contains('note-card')) {
+      if (resetToTop && !history.state?.readingEntry && !history.state?.recentPhoto) {
+        target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+      return;
+    }
     // 首次载入带片段的网址时，从顶部开始能避免浏览器原生定位与
     // 自定义吸顶偏移互相争抢；历史前进/后退则保留当前位置，
     // 否则会先闪回顶部再滚到目标系列。
