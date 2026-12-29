@@ -48,6 +48,7 @@
         sessionStorage.setItem(stateKey, JSON.stringify({
           id: link.getAttribute(linkAttribute),
           scroll: window.scrollY,
+          category: document.querySelector('.essay-kinds [aria-pressed="true"]')?.dataset.kind || 'all',
           query: input instanceof HTMLInputElement ? input.value : '',
           keyboard: event.detail === 0,
           time: Date.now()
@@ -76,6 +77,7 @@
     restored = true;
     try { sessionStorage.removeItem(returnKey); } catch (_) {}
     input.value = state.query;
+    input.dataset.kind = state.category || 'all';
     // 列表同步恢复筛选，避免先展示全部卡片再收缩导致标题转场跳动。
     input.dispatchEvent(new Event('ray:restore-search'));
     var scrollPosition = Math.max(0, state.scroll);

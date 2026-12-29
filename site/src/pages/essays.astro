@@ -18,6 +18,12 @@ const meta = {
 // Driven by the `essays` Content Collection — no more hand-maintained cards.
 const essays = (await getPublishedEssays()).sort(compareContentNewestFirst);
 
+const kinds = [
+  { key: 'all', label: '全部' },
+  { key: 'article', label: '文章' },
+  { key: 'quote', label: '短句' },
+  { key: 'poem', label: '诗词' },
+];
 const pageScripts = ["js/search.js", "js/hero-sparkle.js"];
 ---
 <BaseLayout {...meta} pageScripts={pageScripts} articleNavigation bodyClass="page-essay-index">
@@ -34,13 +40,20 @@ const pageScripts = ["js/search.js", "js/hero-sparkle.js"];
   <section class="essays-section section" aria-label="Soul-Searching entries">
     <div class="container">
       <div class="search-container">
-        <input type="text" class="search-input" id="searchInput" placeholder="筛选随笔…" aria-label="筛选随笔" />
+        <div class="essay-kinds" role="group" aria-label="按文体筛选">
+          {kinds.map(({key,label}) => (
+            <button type="button" data-kind={key} aria-pressed={key === 'all' ? 'true' : 'false'} aria-controls="essaysList">{label}</button>
+          ))}
+          <span class="kind-marker" aria-hidden="true"></span>
+          <span class="kind-total" aria-live="polite">{essays.length} 篇</span>
+        </div>
+        <input type="search" class="search-input" id="searchInput" placeholder="筛选随笔…" aria-label="筛选随笔" />
         <div class="search-no-results" id="searchNoResults" role="status" aria-live="polite" aria-atomic="true" data-no-results="没有找到相符的随笔。"></div>
       </div>
 
       <div class="essays-list" id="essaysList">
         {essays.map((e) => (
-          <a href={`essay-${e.id}.html`} class="essay-card" data-essay-link={e.id} id={`entry-${e.id}`}>
+          <a href={`essay-${e.id}.html`} class="essay-card" data-presentation={e.data.presentation} data-essay-link={e.id} id={`entry-${e.id}`}>
             <span class="essay-date">{formatContentDate(e.data.date)}</span>
             <div class="essay-card-body">
               <h2 class="essay-card-title" data-essay-title={e.id}>{e.data.title}</h2>

@@ -119,7 +119,8 @@ test('WebKit 手机可使用横屏菜单、搜索、文章往返和照片浏览'
   await page.locator('#quickSearchTrigger').click();
   await page.locator('#quickSearchInput').fill('秦观');
   await page.locator('#quickSearchResults a').first().click();
-  await expect(page).toHaveURL(/essay-qingsimeng\.html$/);
+  await expect(page).toHaveURL((url) => url.pathname === '/essay-qingsimeng.html' && decodeURIComponent(url.hash) === '#find=秦观');
+  await expect(page.locator('.essay-body .search-hit')).toHaveText('秦观');
   await page.locator('a.note-back-fixed').click();
   await expect(page).toHaveURL(/essays\.html$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
@@ -163,7 +164,7 @@ test('用指针打开和关闭搜索后，焦点回到搜索按钮', async ({ pa
   await page.getByRole('button', { name: '关闭搜索' }).click();
   await expect(trigger).toBeFocused();
 
-  const directoryFilter = page.getByRole('textbox', { name: '筛选随笔' });
+  const directoryFilter = page.getByRole('searchbox', { name: '筛选随笔' });
   await directoryFilter.press('Control+k');
   await expect(page.locator('#quickSearchInput')).toBeFocused();
   await page.keyboard.press('Escape');

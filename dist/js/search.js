@@ -80,8 +80,74 @@
     // Capture original DOM order ONCE so clearing search can restore it
     var originalOrder = Array.prototype.slice.call(list.children);
 
+    const group = input.parentElement.querySelector('.essay-kinds');
+    const categories = Array.from(group?.querySelectorAll('button') || []);
+    const marker = group?.querySelector('.kind-marker');
+    const count = group?.querySelector('.kind-total');
+    function moveMarker() {
+      const active = categories.find(button => button.getAttribute('aria-pressed') === 'true');
+      if (active) {
+        marker.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+        marker.style.width = active.offsetWidth + 'px';
+      }
+    }
+
+    function showEssays(animate) {
+      const kind = input.dataset.kind || 'all';
+      const query = input.value.trim().toLowerCase();
+      const results = originalOrder.filter(el => (!query || scoreMatch(el, query)) &&
+        (kind === 'all' || el.dataset.presentation === kind));
+      if (query) results.sort((a, b) => scoreMatch(b, query) - scoreMatch(a, query));
+      categories.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.kind === kind)));
+      moveMarker();
+      const previous = new Map();
+      if (animate && !reduceMotion) {
+        originalOrder.forEach(el => {
+          el._entryMotion?.cancel();
+          if (el.style.display !== 'none') previous.set(el, el.getBoundingClientRect().top);
+        });
+      }
+      originalOrder.forEach(el => {
+        const show = results.includes(el);
+        el.style.display = show ? '' : 'none';
+        el.classList.toggle('is-hidden', !show);
+        setSearchHidden(el, !show);
+      });
+      results.forEach((el,i) => {
+        if (list.children[i] !== el) list.insertBefore(el, list.children[i]);
+      });
+      count.textContent = results.length + ' 篇';
+      noResults.classList.toggle('visible', !results.length);
+      noResults.textContent = results.length ? '' : (kind === 'all' ? '没有找到相符的随笔。' : '这个分类里没有匹配的内容，试试「全部」。');
+      if (animate && !reduceMotion) {
+        results.slice(0, 8).forEach((el,i) => {
+          const y = el.getBoundingClientRect().top;
+          const offset = previous.has(el) ? Math.min(40, Math.max(-40, previous.get(el) - y)) : 14;
+          if (y >= innerHeight) return;
+          el._entryMotion = el.animate([
+            { transform: 'translateY(' + offset + 'px)', opacity: previous.has(el) ? .64 : 0 },
+            { transform: 'translateY(0)', opacity: 1 }
+          ], { duration: 270, delay: Math.min(i,4)*19, fill: 'backwards', easing: 'cubic-bezier(.2,.74,.2,1)' });
+        });
+      }
+      window.lenis?.resize();
+    }
+
+    if (group) {
+      categories.forEach(button => button.addEventListener('click', () => {
+        if (button.getAttribute('aria-pressed') === 'true') return;
+        clearTimeout(debounceTimer);
+        input.dataset.kind = button.dataset.kind;
+        showEssays(true);
+      }));
+      moveMarker();
+      window.addEventListener('resize', moveMarker, { passive: true });
+      document.fonts?.ready.then(moveMarker);
+    }
+
     function restoreSearch() {
       clearTimeout(debounceTimer);
+      if (group) return showEssays(false);
       runFilter(input.value.toLowerCase().trim(), list, itemSelector, noResults, prevMatches, originalOrder, true);
     }
 
@@ -95,6 +161,7 @@
       var card = target && target.closest(itemSelector);
       if (!card || !list.contains(card) || !card.classList.contains('is-hidden')) return null;
       input.value = '';
+      input.dataset.kind = 'all';
       restoreSearch();
       return target;
     }
@@ -119,6 +186,7 @@
       var query = this.value.toLowerCase().trim();
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(function () {
+        if (group) return showEssays(true);
         runFilter(query, list, itemSelector, noResults, prevMatches, originalOrder);
       }, DEBOUNCE);
     });

@@ -16,20 +16,59 @@ const meta = {
 };
 
 const pageScripts = ['js/hero-sparkle.js', 'js/photos.js'];
+const coverNotes: Record<string, string> = {
+  lanpu: '兰花与石灯，池畔的午后。',
+  'after-hours-til-dawn': '香港，灯光与声浪交织的夜。',
+  qingdao: '海风、老街与落日。',
+  sanya: '热带的海，南国的光。',
+  'f1-2025': '上海，赛道上的一瞬。',
+  moments: '日常里，偶然停下的片刻。',
+};
 ---
 <BaseLayout {...meta} pageScripts={pageScripts}>
   <AmbientBackground />
 
-  <section class="photos-hero">
+  <section class="photos-hero" id="photo-index">
     <div class="container">
-      <h1 class="photos-title">Photography</h1>
-      <p class="photos-subtitle">光、时间，和一些未说完的瞬间。</p>
-      <span class="photos-edition">A photographic journal · {photoSeries.reduce((total, series) => total + series.photos.length, 0)} frames</span>
+      <div class="photo-index-heading">
+        <div>
+          <h1 class="photos-title">Photography</h1>
+          <p class="photos-subtitle">光、时间，和一些未说完的瞬间。</p>
+        </div>
+        <a class="photos-edition" href={`#series-${photoSeries[0].id}`}>连续浏览 · {photoSeries.reduce((total, series) => total + series.photos.length, 0)} 张 <span aria-hidden="true">↓</span></a>
+      </div>
+      <nav class="series-covers" aria-label="摄影系列封面">
+        {photoSeries.map((item) => {
+          const frame = item.photos[0];
+          const title = /^[\u4e00-\u9fff]/.test(item.name) ? item.name : item.nav;
+          return (
+            <a class="series-cover" href={`#series-${item.id}`}>
+              <span class="series-cover-frame">
+                <img src={frame.small}
+                  srcset={`${frame.small} ${frame.smallWidth}w, ${frame.compact} ${frame.compactWidth}w, ${frame.thumb} ${frame.thumbWidth}w`}
+                  sizes="(max-width: 768px) calc(50vw - 30px), (max-width: 1280px) calc(33vw - 40px), 386px"
+                  width={frame.thumbWidth} height={frame.thumbHeight} alt="" decoding="async" loading="lazy" />
+              </span>
+              <span class="series-cover-line">
+                <span class="series-cover-title">{title}</span>
+                <span class="series-cover-count">{item.photos.length} 张</span>
+                <span class="series-cover-arrow" aria-hidden="true">↗</span>
+              </span>
+              <span class="series-cover-note">{coverNotes[item.id] ?? item.description}</span>
+            </a>
+          );
+        })}
+      </nav>
     </div>
   </section>
 
   <nav class="series-nav" id="seriesNav" aria-label="摄影系列">
     <div class="series-nav-layout">
+      <a class="series-index-return" href="#photo-index" aria-label="返回系列封面" title="返回系列封面">
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.4">
+          <path d="M2 2h6v6H2z M12 2h6v6h-6z M2 12h6v6H2z M12 12h6v6h-6z" />
+        </svg>
+      </a>
       <div class="series-nav-track">
         <div class="container">
           {photoSeries.map((item, index) => (
@@ -158,6 +197,13 @@ const pageScripts = ['js/hero-sparkle.js', 'js/photos.js'];
     inert
   >
     <button class="lightbox-close" type="button" aria-label="Close">&times;</button>
+    <button class="lightbox-share" type="button" aria-label="分享这张照片">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path class="share-icon" d="M5 10H3v11h18V10h-2 M12 15V2m-5 5 5-5 5 5"/>
+        <path class="share-check" d="m4 12 5 5L20 6"/>
+      </svg>
+      <span aria-live="polite">分享</span>
+    </button>
     <button class="lightbox-prev" type="button" aria-label="Previous image">&#8249;</button>
     <button class="lightbox-next" type="button" aria-label="Next image">&#8250;</button>
     <div class="lightbox-content">

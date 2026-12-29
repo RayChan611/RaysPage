@@ -85,6 +85,19 @@ export async function GET() {
     featured: false,
   }));
 
+  // 单张照片复用图库的描述与轻量图片，编号在各自系列内从 1 开始。
+  const frames = photoSeries.flatMap((series) => series.photos.map((photo, index) => ({
+    type: 'frame',
+    title: photo.title,
+    description: photo.alt,
+    summary: photo.description,
+    thumbnail: photo.small,
+    href: `/photos.html#view-photo-${series.id}-${index + 1}`,
+    meta: series.nav,
+    keywords: [series.name, series.nameEn, '照片', '摄影'],
+    featured: false,
+  })));
+
   const essayItems = essays.map((entry, index) => ({
     type: 'essay',
     title: entry.data.title,
@@ -112,7 +125,7 @@ export async function GET() {
     featured: false,
   }));
 
-  return new Response(JSON.stringify([...pages, ...photoItems, ...essayItems, ...noteItems]), {
+  return new Response(JSON.stringify([...pages, ...photoItems, ...essayItems, ...noteItems, ...frames]), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'public, max-age=300',

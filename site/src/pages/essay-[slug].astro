@@ -34,12 +34,12 @@ const nextLink = next ? { href: `essay-${next.id}.html`, title: next.data.title 
   ogImage={ogImage}
   ogUrl={pageUrl}
   twitterImage={ogImage}
-  extraCss={["css/essays.css", "css/reading-progress.css"]}
+  extraCss={["css/essays.css", "css/reading-progress.css", "css/long-reading.css"]}
   current="other"
   activeSection="essays"
   articleNavigation
   bodyClass={`page-essay page-essay--${presentation}`}
-  pageScripts={["js/hero-sparkle.js"]}
+  pageScripts={presentation === "article" ? ["js/long-reading.js", "js/hero-sparkle.js"] : ["js/hero-sparkle.js"]}
 >
   <AmbientBackground />
   <section class="essay-hero">
