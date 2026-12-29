@@ -36,7 +36,7 @@ const pageScripts = ["js/note-cards.js", "js/search.js", "js/hero-sparkle.js"];
   <section class="essays-section section" aria-label="Reading notes">
     <div class="container">
       <div class="search-container">
-        <input type="text" class="search-input" id="searchInput" placeholder="筛选笔记…" aria-label="筛选笔记" />
+        <input type="search" class="search-input" id="searchInput" placeholder="筛选笔记…" aria-label="筛选笔记" />
         <div class="search-no-results" id="searchNoResults" role="status" aria-live="polite" aria-atomic="true" data-no-results="没有找到相符的笔记。"></div>
       </div>
 
@@ -61,7 +61,7 @@ const pageScripts = ["js/note-cards.js", "js/search.js", "js/hero-sparkle.js"];
             ></div>
           );
           return n.data.hasDetail ? (
-            <a id={`note-${n.id}`} href={`note-${n.id}.html`} class="note-card note-card-link" data-note-link={n.id}>
+            <a id={`note-${n.id}`} href={`/note-${n.id}.html`} class="note-card note-card-link" data-note-link={n.id}>
               {inner}
               <span class="note-card-action">阅读笔记 <span aria-hidden="true">&rarr;</span></span>
             </a>

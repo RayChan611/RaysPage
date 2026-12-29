@@ -104,8 +104,7 @@
 
   function useMediumLightboxAsset() {
     return networkPrefersLessData() || window.innerWidth <= 768 || Boolean(
-      (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) ||
-      navigator.maxTouchPoints > 0
+      window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches
     );
   }
 
@@ -203,7 +202,11 @@
       item.classList.add('visible');
       item.querySelector('img').loading = 'eager';
       if (initial || !history.state?.photoViewer) {
-        const offset = document.getElementById('seriesNav').offsetHeight + 60;
+        const seriesNav = document.getElementById('seriesNav');
+        const navEl = document.getElementById('nav');
+        const navHeight = navEl ? navEl.offsetHeight : 60;
+        const stickyTop = seriesNav ? Number.parseFloat(getComputedStyle(seriesNav).top) : navHeight;
+        const offset = (Number.isFinite(stickyTop) ? stickyTop : navHeight) + (seriesNav ? seriesNav.offsetHeight : 0);
         const gap = Math.max(16, (innerHeight - offset - item.offsetHeight) / 2);
         const top = item.getBoundingClientRect().top + window.scrollY - offset - gap;
         if (window.lenis) window.lenis.scrollTo(top, { immediate: true, force: true });

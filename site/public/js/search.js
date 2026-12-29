@@ -247,6 +247,7 @@
         originalOrder.forEach(function (el) { list.appendChild(el); });
         prevMatches.clear();
         items.forEach(function (el) { prevMatches.set(el, true); });
+        window.lenis?.resize();
         return;
       }
 
@@ -355,11 +356,13 @@
           // Safety net: clean up if onfinish ever fails to fire
           list._timers.push(setTimeout(function () {
             items.forEach(cleanupCard);
+            window.lenis?.resize();
           }, 1300));
         });
       });
 
       items.forEach(function (el) { prevMatches.set(el, true); });
+      window.lenis?.resize();
       return;
     }
 
@@ -402,8 +405,8 @@
       var hasNoMatches = visibleCount === 0 && hasQuery;
       noResults.classList.toggle('visible', hasNoMatches);
       noResults.textContent = hasNoMatches
-        ? (noResults.getAttribute('data-no-results') || 'No matching results found.')
-        : visibleCount + ' matching ' + (visibleCount === 1 ? 'result' : 'results') + ' found.';
+        ? (noResults.getAttribute('data-no-results') || '没有找到相符的内容。')
+        : '共找到 ' + visibleCount + ' 条结果。';
     }
 
     // Hide placeholder + push to very bottom (instant, always)
@@ -438,6 +441,7 @@
     if (immediate || reduceMotion) {
       hiding.forEach(function (entry) { entry.el.style.display = 'none'; });
       if (placeholder) placeholder.style.display = 'none';
+      window.lenis?.resize();
       return;
     }
 
@@ -492,6 +496,7 @@
     var maxT = COLLAPSE_AT + hiding.length * STAGGER + COLLAPSE_MS + 60;
     list._timers.push(setTimeout(function () {
       hiding.forEach(function (e) { e.el.style.transitionDelay = ''; });
+      window.lenis?.resize();
     }, maxT));
   }
 

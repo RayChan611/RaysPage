@@ -26,6 +26,7 @@ export interface PhotoSeries {
   nameEn: string;
   nav: string;
   description: string;
+  coverNote: string;
   photos: PhotoItem[];
 }
 
@@ -83,6 +84,7 @@ const seriesInputs: Array<Omit<PhotoSeries, 'photos'> & { photos: PhotoItemInput
     nameEn: 'Lanpu',
     nav: '兰圃 Lanpu',
     description: '树影、兰花与池畔的午后。',
+    coverNote: '兰花与石灯，池畔的午后。',
     photos: numberedPhotos({
       count: 10,
       directory: 'lanpu',
@@ -119,6 +121,7 @@ const seriesInputs: Array<Omit<PhotoSeries, 'photos'> & { photos: PhotoItemInput
     nameEn: 'Hong Kong · 10.24',
     nav: 'After Hours',
     description: '香港 · 10 月 24 日。Abel Tesfaye 的现场，灯光与声浪交织的夜晚。',
+    coverNote: '香港，灯光与声浪交织的夜。',
     photos: numberedPhotos({
       count: 9,
       directory: 'after-hours-til-dawn',
@@ -154,6 +157,7 @@ const seriesInputs: Array<Omit<PhotoSeries, 'photos'> & { photos: PhotoItemInput
     nameEn: 'Qingdao',
     nav: '青岛 Qingdao',
     description: '海风、老街与日落。沿着海岸线走过的那些午后。',
+    coverNote: '海风、老街与落日。',
     photos: numberedPhotos({
       count: 18,
       directory: 'qingdao',
@@ -200,6 +204,7 @@ const seriesInputs: Array<Omit<PhotoSeries, 'photos'> & { photos: PhotoItemInput
     nameEn: 'Sanya',
     nav: '三亚 Sanya',
     description: '热带的海，南国的光。',
+    coverNote: '热带的海，南国的光。',
     photos: numberedPhotos({
       count: 7,
       directory: 'sanya',
@@ -227,6 +232,7 @@ const seriesInputs: Array<Omit<PhotoSeries, 'photos'> & { photos: PhotoItemInput
     nameEn: 'F1 2025 Shanghai',
     nav: 'F1 2025',
     description: '引擎轰鸣，赛道与速度。',
+    coverNote: '上海，赛道上的一瞬。',
     photos: numberedPhotos({
       count: 8,
       directory: 'f1-2025-shanghai',
@@ -260,6 +266,7 @@ const seriesInputs: Array<Omit<PhotoSeries, 'photos'> & { photos: PhotoItemInput
     nameEn: 'Miscellaneous',
     nav: 'Moments',
     description: '散落的瞬间，赛道、雨后、花季与林间。',
+    coverNote: '日常里，偶然停下的片刻。',
     photos: [
       { src: '/photos/photo-1.webp', thumb: '/photos/photo-1-thumb.webp', width: 2000, height: 1351, thumbWidth: 800, thumbHeight: 541, alt: 'F1 赛车比赛瞬间', title: 'Racing Day', description: 'F1 Shanghai', layout: 'feature-wide' },
       { src: '/photos/photo-2.webp', thumb: '/photos/photo-2-thumb.webp', width: 2000, height: 3000, thumbWidth: 800, thumbHeight: 1200, alt: '雨后湿润的木栈道', title: 'Rainy Boardwalk', description: 'After rain, somewhere green.', layout: 'portrait' },

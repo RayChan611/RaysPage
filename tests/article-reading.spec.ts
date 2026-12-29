@@ -11,7 +11,7 @@ test('鼠标返回目录时保留筛选与滚动位置，不显示焦点框', as
   await expect(page.locator('[data-essay-title][style*="view-transition-name"]')).toHaveCount(0);
   await card.click();
   await expect(page).toHaveURL(/essay-qingsimeng\.html$/);
-  await expect(page.locator('#navLinks a[href="essays.html"]')).toHaveAttribute('aria-current', 'location');
+  await expect(page.locator('#navLinks a[href="/essays.html"]')).toHaveAttribute('aria-current', 'location');
   await expect(page.locator('#pageTransitionOverlay')).toBeHidden();
   await page.locator('.note-back-fixed').click();
   await expect(page).toHaveURL(/\/essays\.html$/);

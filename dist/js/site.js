@@ -320,6 +320,7 @@
 
   // ---- Analytics: Umami custom events (centralised, runs on every page) ----
   function initAnalytics() {
+    if (document.documentElement.dataset.privatePage === 'true') return;
     var Q = [];
 
     function _send(name, data) {

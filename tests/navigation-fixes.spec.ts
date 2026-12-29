@@ -20,7 +20,7 @@ test('首页进入另一篇随笔时不套用旧列表筛选', async ({ page }) 
   await page.locator('.note-back-fixed').click();
   await expect(page.locator('#searchInput')).toHaveValue('');
   await expect(page.locator('button[data-kind=all]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.essay-card[href="' + target!.slice(1) + '"]')).toBeVisible();
+  await expect(page.locator('.essay-card[href="' + target + '"]')).toBeVisible();
 });
 
 test('两次列表记录各自保留筛选，连续后退还原较早的一条', async ({ page }) => {

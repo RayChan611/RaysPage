@@ -16,14 +16,6 @@ const meta = {
 };
 
 const pageScripts = ['js/hero-sparkle.js', 'js/photos.js'];
-const coverNotes: Record<string, string> = {
-  lanpu: '兰花与石灯，池畔的午后。',
-  'after-hours-til-dawn': '香港，灯光与声浪交织的夜。',
-  qingdao: '海风、老街与落日。',
-  sanya: '热带的海，南国的光。',
-  'f1-2025': '上海，赛道上的一瞬。',
-  moments: '日常里，偶然停下的片刻。',
-};
 ---
 <BaseLayout {...meta} pageScripts={pageScripts}>
   <AmbientBackground />
@@ -54,7 +46,7 @@ const coverNotes: Record<string, string> = {
                 <span class="series-cover-count">{item.photos.length} 张</span>
                 <span class="series-cover-arrow" aria-hidden="true">↗</span>
               </span>
-              <span class="series-cover-note">{coverNotes[item.id] ?? item.description}</span>
+              <span class="series-cover-note">{item.coverNote ?? item.description}</span>
             </a>
           );
         })}

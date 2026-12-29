@@ -10,8 +10,7 @@
   const reduceMotion = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const prefersNativeTouch = Boolean(
-    (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) ||
-    navigator.maxTouchPoints > 0
+    window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches
   );
   const isHome = document.body.classList.contains('page-home');
 
