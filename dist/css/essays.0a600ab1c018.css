@@ -89,6 +89,40 @@
   scroll-margin-top: 96px;
 }
 .note-card:last-child { border-bottom: none; }
+/* 第一条摘录上方保留目录标题，矮屏仍为书名留出空间。 */
+.note-card-excerpt:first-child { scroll-margin-top: min(450px, 48svh); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .note-card.reached::before, .note-card.reached::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+  .note-card.reached::before {
+    inset: -14px -18px 12px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, rgba(var(--ember-rgb), .085), transparent 92%);
+    animation: land-glow 1220ms ease-out both;
+  }
+  .note-card.reached::after {
+    width: 2px;
+    height: 57px;
+    left: -16px;
+    top: 0;
+    background: var(--ember);
+    transform-origin: top;
+    animation: land-mark 1100ms cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes land-mark {
+    0% { opacity: 0; transform: scaleY(.05); }
+    31%, 56% { opacity: 1; transform: scaleY(1); }
+    100% { opacity: 0; transform: scaleY(1); }
+  }
+  @keyframes land-glow {
+    0%, 100% { opacity: 0; }
+    18%, 34% { opacity: 1; }
+  }
+}
 
 .note-card-header {
   display: flex;
@@ -875,6 +909,11 @@
   text-transform: uppercase;
 }
 
+.page-essay .article-pagination-title {
+  width: fit-content;
+  font-family: var(--font-serif-cn);
+  overflow-wrap: anywhere;
+}
 .article-pagination-title {
   max-width: 290px;
   font-size: 0.95rem;

@@ -44,20 +44,14 @@
   ::view-transition-new(chapter) {
     animation: none;
     height: 100%;
-    width: auto;
+    width: 100%;
     object-fit: contain;
     object-position: left center;
     mix-blend-mode: normal;
   }
-  /* 长标题在列表和正文可能换行不同，按转场框等比缩放，避免返回时从右侧溢出。 */
-  html[data-article-navigation]::view-transition-new(chapter) {
-    width: 100%;
-    object-fit: contain;
-    object-position: left center;
-  }
   html[data-route="reading"]::view-transition-new(root) {
-    animation-duration: 238ms;
-    animation-delay: 115ms;
+    animation-duration: 245ms;
+    animation-delay: 132ms;
   }
   html[data-route="reading"] .note-bracket { display: inline-block; view-transition-name: book-open; }
   html[data-route="reading"] .note-bracket:last-child { view-transition-name: book-close; }
@@ -65,13 +59,9 @@
     animation: fade-in 100ms 268ms ease-out both;
   }
   html[data-route="return"]::view-transition-group(chapter) { animation-duration: 320ms; }
-  html[data-route="return"]::view-transition-new(root) {
-    animation: page-return 270ms cubic-bezier(.2, .76, .2, 1) both;
-  }
   /* 标题离开正文后再显出列表，避免途中与邻近摘要重叠。 */
-  html[data-article-navigation][data-route="return"]::view-transition-new(root) {
-    animation-duration: 230ms;
-    animation-delay: 90ms;
+  html[data-route="return"]::view-transition-new(root) {
+    animation: page-return 230ms cubic-bezier(.2, .76, .2, 1) 90ms both;
   }
 
   /* 首页横幅与画廊的比例不同，保持同一裁切中心，最后才交给目标图片。 */

@@ -101,70 +101,165 @@
     };
   })();
 
-  // 普通链接直接导航。仅在同源页面确有原生转场时给两端的同一元素命名。
+  // 普通链接照常导航。每条历史记录只保存自己打开的入口和当时的阅读位置。
   function initPageTransition() {
-    if (!('onpagereveal' in window) && !('onpageswap' in window)) return;
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const current = location.pathname.split('/').pop() || 'index.html';
+    const entrySelector = '.recent-entry, .page-essay .article-pagination-link';
+    const handoffKey = 'ray:page-motion:v1';
+    let clicked;
 
-    function prepare(transition, other) {
-      if (reduceMotion.matches) {
-        transition.skipTransition();
-        return;
-      }
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element && event.target.closest('a[href]');
+      if (!link || link.origin !== location.origin || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+      if (link.pathname !== location.pathname) clicked = link;
+      if (!link.matches(entrySelector)) return;
+      const readingEntry = { to: link.pathname + link.hash, top: window.scrollY };
+      try {
+        history.replaceState({ ...history.state, readingEntry }, '');
+      } catch (_) { /* 浏览器限制历史操作时保留普通链接。 */ }
+    });
+
+    // 部分 Safari 版本能播放跨页动画，但返回时没有 navigation.activation 和 referrer。
+    // 仅传递站内路径，不写入查询参数。目标页只读取一次，避免刷新或新标签误用。
+    function rememberRoute(to, back) {
+      try {
+        sessionStorage.setItem(handoffKey, JSON.stringify({
+          from: location.pathname + location.hash, to: to && to.pathname + to.hash, back, time: Date.now()
+        }));
+      } catch (_) { /* 隐私模式下仍可使用浏览器提供的来源。 */ }
+    }
+
+    function takeRoute() {
+      try {
+        const route = JSON.parse(sessionStorage.getItem(handoffKey) || 'null');
+        sessionStorage.removeItem(handoffKey);
+        if (route && Date.now() - route.time < 10000 && (!route.to || route.to === location.pathname + location.hash)) return route;
+      } catch (_) { /* 存储不可用。 */ }
+    }
+
+    function prepare(transition, other, incoming, back) {
+      if (other.origin !== location.origin) return;
       const peer = other.pathname.split('/').pop() || 'index.html';
       const root = document.documentElement;
       let anchor;
-      let name;
-      const returning = current === 'notes.html' || current === 'essays.html';
-      if (current === 'essays.html' && peer.startsWith('essay-')) {
-        const entryId = peer.replace('essay-', 'entry-').replace(/\.html$/, '');
-        const card = document.getElementById(entryId);
-        anchor = card?.querySelector('[data-essay-title]');
-        name = 'chapter';
-      } else if (current.startsWith('essay-') && peer === 'essays.html') {
-        anchor = document.querySelector('[data-essay-title]');
-        name = 'chapter';
-      } else if (current === 'notes.html' && peer.startsWith('note-')) {
-        const card = document.getElementById(peer.slice(0, -5));
-        anchor = card?.querySelector('.note-book-name');
-        name = 'chapter';
-      } else if (current.startsWith('note-') && peer === 'notes.html') {
-        anchor = document.querySelector('.note-title-text');
-        name = 'chapter';
-      } else if (current === 'index.html' && peer === 'photos.html') {
+      let name = 'chapter';
+      let returning = current === 'notes.html' || current === 'essays.html';
+      const homePair = current === 'index.html' || peer === 'index.html';
+      const paging = current.startsWith('essay-') && peer.startsWith('essay-');
+
+      if (current === 'index.html' && peer === 'photos.html') {
         const frame = document.querySelector('.recent-photo-frame:not([inert])');
         if (frame && frame.hash === other.hash) anchor = frame.querySelector('img');
         name = 'print';
       } else if (current === 'photos.html' && peer === 'index.html') {
         anchor = document.getElementById(location.hash.slice(1))?.querySelector('.gallery-image img');
         name = 'print';
+      } else if (paging || homePair) {
+        // 点击「上一篇」仍是打开新正文。只有历史后退才把标题送回文末。
+        const atEntry = incoming === back;
+        if (homePair && (current === 'index.html') !== atEntry) return;
+        returning = back;
+        if (atEntry) {
+          const saved = history.state?.readingEntry;
+          if (saved?.to !== other.pathname + other.hash) return;
+          if (incoming && Number.isFinite(saved.top)) {
+            window.scrollTo({ top: saved.top, behavior: 'instant' });
+          }
+          const link = Array.from(document.querySelectorAll(entrySelector))
+            .find(el => el.pathname === other.pathname && el.hash === other.hash);
+          anchor = link?.querySelector('.recent-title-text, .article-pagination-title');
+        } else if (current === 'notes.html' && location.hash.startsWith('#note-')) {
+          const card = document.getElementById(location.hash.slice(1));
+          if (incoming) card?.scrollIntoView({ block: 'start', behavior: 'instant' });
+          anchor = card?.querySelector('.note-book-name');
+        } else {
+          anchor = document.querySelector('.essay-hero-title, .note-title-text');
+        }
+      } else if (current === 'essays.html' && peer.startsWith('essay-')) {
+        const entryId = peer.replace('essay-', 'entry-').replace(/\.html$/, '');
+        anchor = document.getElementById(entryId)?.querySelector('[data-essay-title]');
+      } else if (current.startsWith('essay-') && peer === 'essays.html') {
+        anchor = document.querySelector('[data-essay-title]');
+      } else if (current === 'notes.html' && peer.startsWith('note-')) {
+        anchor = document.getElementById(peer.slice(0, -5))?.querySelector('.note-book-name');
+      } else if (current.startsWith('note-') && peer === 'notes.html') {
+        anchor = document.querySelector('.note-title-text');
       }
 
-      // 屏幕外的元素或加载失败的照片使用普通淡入，不等待下载，也不从屏幕外飞入。
-      if (!anchor || !name) return;
+      if (reduceMotion.matches) {
+        transition?.skipTransition();
+        return;
+      }
+      if (!anchor) return;
       const rect = anchor.getBoundingClientRect();
       if (!rect.width || rect.bottom <= 0 || rect.top >= innerHeight) return;
       if (anchor instanceof HTMLImageElement && anchor.complete && !anchor.naturalWidth) return;
+
+      function highlightExcerpt() {
+        if (!incoming || !homePair || back) return;
+        const note = anchor.closest('.note-card-excerpt');
+        if (!note) return;
+        note.classList.add('reached');
+        setTimeout(() => note.classList.remove('reached'), 1400);
+      }
+
+      // 浏览器不支持跨页快照或放弃了快照时，仍给目标一个短暂的入场提示。
+      function enter() {
+        if (!incoming || !anchor.animate || reduceMotion.matches) return;
+        const offset = returning ? -14 : 14;
+        const animation = anchor.animate([
+          { opacity: 0, transform: 'translateY(' + offset + 'px)' },
+          { opacity: 1, transform: 'translateY(0)' }
+        ], { duration: 260, easing: 'cubic-bezier(.2,.76,.2,1)' });
+        animation.onfinish = highlightExcerpt;
+      }
+      if (!transition) return enter();
       anchor.style.viewTransitionName = name;
       root.dataset.route = name === 'print' ? 'print' : returning ? 'return' : 'reading';
-      // 旧页面可能留在浏览器历史缓存中，结束或中断时都应释放占用的名称。
+      transition.ready.then(() => transition.finished.then(highlightExcerpt), enter);
       transition.finished.finally(() => {
         anchor.style.removeProperty('view-transition-name');
         delete root.dataset.route;
       });
     }
 
-    window.addEventListener('pageswap', (event) => {
-      if (event.viewTransition && event.activation?.entry?.url) {
-        prepare(event.viewTransition, new URL(event.activation.entry.url));
+    function isBack(activation) {
+      if (activation?.navigationType !== 'traverse') return false;
+      if (activation.entry.index >= 0 && activation.from?.index >= 0) {
+        return activation.entry.index < activation.from.index;
       }
-    });
-    window.addEventListener('pagereveal', (event) => {
-      if (!event.viewTransition) return;
-      const from = window.navigation?.activation?.from?.url || document.referrer;
-      if (from) prepare(event.viewTransition, new URL(from));
-    });
+      // WebKit 在离开页面时可能将目标序号报为 -1。再次前进时仍能认出此前点击的链接。
+      const target = new URL(activation.entry.url);
+      return history.state?.readingEntry?.to !== target.pathname + target.hash;
+    }
+
+    function reveal(event) {
+      clicked = null;
+      const activation = window.navigation?.activation;
+      const route = activation?.from?.url ? null : takeRoute();
+      const from = activation?.from?.url || route?.from || document.referrer;
+      if (!from || (!event.viewTransition && !route && !activation?.from)) return;
+      prepare(event.viewTransition, new URL(from, location.origin), true, route?.back ?? isBack(activation));
+    }
+
+    if ('onpagereveal' in window) {
+      window.addEventListener('pageswap', (event) => {
+        const { activation, viewTransition } = event;
+        const href = activation?.entry?.url || clicked?.href;
+        if (!href) return;
+        const to = new URL(href);
+        if (to.origin !== location.origin) return;
+        const back = isBack(activation);
+        if (!window.navigation?.activation) rememberRoute(to, back);
+        if (viewTransition) prepare(viewTransition, to, false, back);
+      });
+      window.addEventListener('pagereveal', reveal);
+    } else {
+      window.addEventListener('pagehide', () => rememberRoute(clicked, !clicked));
+      window.addEventListener('pageshow', reveal);
+    }
   }
   initPageTransition();
 
@@ -182,8 +277,8 @@
     function updateProgress() {
       const scrollTop = window.scrollY;
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
-      progressBar.style.width = Math.min(progress, 100) + '%';
+      const progress = docHeight > 0 ? scrollTop / docHeight : 0;
+      progressBar.style.transform = 'scaleX(' + Math.max(0, Math.min(progress, 1)) + ')';
     }
 
     RayScroll.add(updateProgress);

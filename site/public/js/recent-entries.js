@@ -110,9 +110,10 @@
   previous.hidden = false;
   next.hidden = false;
   // 仅记录本条历史，刷新或换标签不会把其他页面的轮播位置带过来。
-  track.addEventListener('click', (event) => {
+  viewport.closest('#recent').addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const frame = event.target instanceof Element && event.target.closest('.recent-photo-frame');
+    if (!(event.target instanceof Element)) return;
+    const frame = event.target.closest('.recent-entry') ? frames[index] : event.target.closest('.recent-photo-frame');
     if (!frame || frame.inert) return;
     try {
       history.replaceState({ ...history.state, recentPhoto: frame.hash, recentY: window.scrollY }, '');
@@ -128,7 +129,14 @@
     preparePhoto(saved);
     track.scrollTo({ left: saved * track.getBoundingClientRect().width, behavior: 'instant' });
     updatePosition();
-    if (Number.isFinite(state.recentY)) window.scrollTo({ top: state.recentY, behavior: 'instant' });
+    if (Number.isFinite(state.recentY)) {
+      // WebKit 可能在 pageshow 之后再次应用 #recent。让原生定位也指向点击时的位置。
+      if (location.hash === '#recent') {
+        const section = viewport.closest('#recent');
+        section.style.scrollMarginTop = (section.getBoundingClientRect().top + window.scrollY - state.recentY) + 'px';
+      }
+      window.scrollTo({ top: state.recentY, behavior: 'instant' });
+    }
     schedule();
   }
 

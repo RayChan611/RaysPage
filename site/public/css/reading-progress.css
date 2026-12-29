@@ -6,11 +6,13 @@
   position: fixed;
   top: 0;
   left: 0;
-  width: 0%;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
   height: 2px;
   background: linear-gradient(90deg, var(--ember), rgba(var(--ember-rgb), 0.62));
   z-index: 101;
-  transition: width 0.1s linear;
+  transition: transform 0.1s linear;
   pointer-events: none;
 }
 

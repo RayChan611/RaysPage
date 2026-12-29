@@ -118,7 +118,7 @@ const pageScripts = ['js/hero-typewriter.js', 'js/button-effects.js', 'js/card-t
               {recentEssay && (
                 <a class="recent-entry" href={`/essay-${recentEssay.id}.html`}>
                   <div class="recent-meta"><span class="recent-kind">文字</span><time datetime={recentEssay.data.date.toISOString()}>{formatContentDate(recentEssay.data.date)}</time></div>
-                  <h3 class="recent-title">{recentEssay.data.title} <span class="recent-link-icon" aria-hidden="true">↗</span></h3>
+                  <h3 class="recent-title"><span class="recent-title-text">{recentEssay.data.title}</span> <span class="recent-link-icon" aria-hidden="true">↗</span></h3>
                   <p class="recent-excerpt">{recentEssay.data.excerpt}</p>
                   <span class="recent-action">阅读全文 <span aria-hidden="true">→</span></span>
                 </a>
@@ -126,7 +126,7 @@ const pageScripts = ['js/hero-typewriter.js', 'js/button-effects.js', 'js/card-t
               {recentNote && (
                 <a class="recent-entry" href={recentNoteHref}>
                   <div class="recent-meta"><span class="recent-kind">阅读</span><time datetime={recentNote.data.date.toISOString()}>{formatContentDate(recentNote.data.date)}</time></div>
-                  <h3 class="recent-title">{recentNote.data.book} <span class="recent-link-icon" aria-hidden="true">↗</span></h3>
+                  <h3 class="recent-title"><span class="recent-title-text">{recentNote.data.book}</span> <span class="recent-link-icon" aria-hidden="true">↗</span></h3>
                   <p class="recent-excerpt" set:html={recentNoteExcerpt}></p>
                   <span class="recent-action">{recentNote.data.hasDetail === false ? '查看摘录' : '阅读笔记'} <span aria-hidden="true">→</span></span>
                 </a>

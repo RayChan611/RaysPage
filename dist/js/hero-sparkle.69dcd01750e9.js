@@ -24,6 +24,7 @@
   let w, h, animId = null;
   let resizeTimer = null;
   let lastFrame = 0;
+  let resumeAfter = 0;
 
   /* ---- Particle ---- */
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -89,6 +90,8 @@
 
   function animate(timestamp) {
     animId = requestAnimationFrame(animate);
+    // 触屏滑动及页面转场期间保留上一帧，减少全屏画布与标题动画同时重绘。
+    if (TOUCH_DEVICE && (timestamp < resumeAfter || document.documentElement.dataset.route)) return;
     if (FRAME_INTERVAL && lastFrame && timestamp - lastFrame < FRAME_INTERVAL) return;
     lastFrame = timestamp;
     ctx.clearRect(0, 0, w, h);
@@ -127,11 +130,9 @@
     if (animId) cancelAnimationFrame(animId);
     start();
 
-    // The hero-bg-effect is `position: fixed; inset: 0` and stays visible
-    // across the whole page, so the particle loop must keep running while the
-    // tab is visible. We only pause for hidden tabs (delegated to RayRAF) —
-    // pausing on scroll-out would freeze the background while it is still on
-    // screen, which reads as a bug.
+    if (TOUCH_DEVICE && window.RayScroll) {
+      window.RayScroll.add(() => { resumeAfter = performance.now() + 120; });
+    }
     if (window.RayRAF) {
       window.RayRAF.register({ start, stop });
     }
