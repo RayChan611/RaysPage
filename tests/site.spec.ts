@@ -633,12 +633,12 @@ test('reduced motion renders final content and does not install a broken canvas 
   await page.waitForTimeout(200);
 
   const topButton = page.locator('#backToTop');
-  const restingBottom = await topButton.evaluate((button) => button.style.bottom);
+  const restingBottom = await topButton.evaluate((button) => button.getBoundingClientRect().bottom);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect.poll(() => topButton.evaluate((button) => button.style.bottom)).not.toBe(restingBottom);
-  const liftedBottom = await topButton.evaluate((button) => button.style.bottom);
+  await expect.poll(() => topButton.evaluate((button) => button.getBoundingClientRect().bottom)).toBeLessThan(restingBottom - 10);
+  const liftedBottom = await topButton.evaluate((button) => button.getBoundingClientRect().bottom);
   await page.waitForTimeout(150);
-  await expect(topButton).toHaveCSS('bottom', liftedBottom);
+  expect(await topButton.evaluate((button) => button.getBoundingClientRect().bottom)).toBeCloseTo(liftedBottom, 1);
   const positionAfterClick = await page.evaluate(() => {
     document.getElementById('backToTop')?.click();
     return window.scrollY;
@@ -652,7 +652,7 @@ test('article back links always return to their collection lists', async ({ page
 
   await Promise.all([
     page.waitForURL(/essay-embers-remain\.html$/, { waitUntil: 'domcontentloaded' }),
-    page.locator('a[href="essay-embers-remain.html"]').click(),
+    page.locator('a[href="/essay-embers-remain.html"]').click(),
   ]);
   await Promise.all([
     page.waitForURL(/essay-youqingchi\.html$/, { waitUntil: 'domcontentloaded' }),
@@ -686,8 +686,8 @@ test('essay and note detail pages do not include focus reading mode', async ({ p
 
 test('article pagination follows the visible newest-first list order', async ({ request }) => {
   const collections = [
-    { listPath: '/essays.html', cardPattern: /<a href="(essay-[^"]+\.html)" class="essay-card\b/g },
-    { listPath: '/notes.html', cardPattern: /<a[^>]+href="(note-[^"]+\.html)"[^>]+class="[^"]*note-card-link/g },
+    { listPath: '/essays.html', cardPattern: /<a href="(\/essay-[^"]+\.html)" class="essay-card\b/g },
+    { listPath: '/notes.html', cardPattern: /<a[^>]+href="(\/note-[^"]+\.html)"[^>]+class="[^"]*note-card-link/g },
   ];
 
   for (const collection of collections) {
@@ -698,8 +698,8 @@ test('article pagination follows the visible newest-first list order', async ({ 
     expect(detailPaths.length, `${collection.listPath} should contain detail links`).toBeGreaterThan(0);
 
     for (const [index, detailPath] of detailPaths.entries()) {
-      const detailResponse = await request.get(`/${detailPath}`);
-      expect(detailResponse.ok(), `/${detailPath} should load`).toBe(true);
+      const detailResponse = await request.get(detailPath);
+      expect(detailResponse.ok(), `${detailPath} should load`).toBe(true);
       const detailHtml = await detailResponse.text();
       const previousHref = detailHtml.match(/article-pagination-link--previous" href="([^"]+)"/)?.[1] ?? null;
       const nextHref = detailHtml.match(/article-pagination-link--next" href="([^"]+)"/)?.[1] ?? null;

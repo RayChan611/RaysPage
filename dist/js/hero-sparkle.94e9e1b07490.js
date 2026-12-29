@@ -12,8 +12,7 @@
   const DENSITY    = 45;    // particles per 1000px² (slightly bumped from 35)
   const COLORS     = ['rgba(255,255,255,0.5)', 'rgba(255,255,255,0.32)', 'rgba(210,210,210,0.4)', 'rgba(255,255,255,0.22)'];
   const TOUCH_DEVICE = Boolean(
-    (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) ||
-    navigator.maxTouchPoints > 0
+    window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches
   );
   const MAX_PARTICLES = TOUCH_DEVICE ? 36 : 80;
   const TARGET_FPS = TOUCH_DEVICE ? 30 : 60;

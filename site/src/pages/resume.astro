@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const resumeYear = new Date().getUTCFullYear();
 ---
 <BaseLayout
   title="简历 | Ray Chan"
@@ -33,7 +35,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           />
           <button id="resumeReveal" class="resume-reveal" type="button" aria-label="显示访问码" aria-pressed="false" disabled>显示</button>
         </div>
-        <button id="resumeSubmit" class="resume-submit" type="submit" disabled>查看简历 <span aria-hidden="true">↗</span></button>
+        <button id="resumeSubmit" class="resume-submit" type="submit" disabled><span data-resume-submit-label>查看简历</span> <span aria-hidden="true">↗</span></button>
         <p id="resumeStatus" class="resume-status" role="status" aria-live="polite"></p>
       </form>
       <p id="resumeUnavailable" class="resume-status">请启用 JavaScript 后输入访问码，或联系分享者获取 PDF。</p>
@@ -41,7 +43,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </div>
     <div id="resumeView" class="resume-view" hidden>
       <div class="resume-toolbar">
-        <span class="resume-eyebrow">RÉSUMÉ · 2026</span>
+        <span class="resume-eyebrow">RÉSUMÉ · {resumeYear}</span>
         <div class="resume-actions">
           <a id="resumeDownload" class="resume-download">下载 PDF <span aria-hidden="true">↓</span></a>
           <button id="resumeLock" class="resume-lock" type="button">结束查看 <span aria-hidden="true">↗</span></button>

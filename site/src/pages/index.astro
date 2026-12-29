@@ -2,12 +2,13 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { photoSeries } from '../data/photos';
 import { aboutLetter } from '../data/about';
+import { AUTHOR_NAME, DEFAULT_OG_IMAGE, HERO_PHOTO_DESKTOP, HERO_PHOTO_MOBILE, SITE_ORIGIN } from '../data/site';
 import { compareContentNewestFirst, formatContentDate, getPublishedEssays, getPublishedNotes } from '../lib/content';
 
 const [essays, notes] = await Promise.all([getPublishedEssays(), getPublishedNotes()]);
 const recentEssay = essays.sort(compareContentNewestFirst)[0];
 const recentNote = notes.sort(compareContentNewestFirst)[0];
-const recentSeries = photoSeries.find((series) => series.id === 'lanpu' && series.photos.length > 0);
+const recentSeries = photoSeries.find((series) => series.photos.length > 0);
 // 沿用阅读笔记中手写的可信摘录，仅取首段，避免在首页重复整张笔记卡。
 const recentNoteExcerpt = recentNote?.data.excerpt.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1]
   ?? recentNote?.data.description ?? '';
@@ -18,19 +19,42 @@ const recentNoteHref = recentNote
 const hasRecent = Boolean(recentSeries || recentEssay || recentNote);
 
 const meta = {
-  title: 'Ray Chan',
+  title: AUTHOR_NAME,
   description: 'Ray Chan 的个人主页——量化策略、全栈工程与自我重建，记录自省与思考的 Soul-Searching、随手记的 notes、拍下的 photos。',
-  canonical: 'https://www.raychan.top/',
+  canonical: `${SITE_ORIGIN}/`,
   ogType: 'website',
-  ogImage: 'https://www.raychan.top/assets/og/default.png',
+  ogImage: DEFAULT_OG_IMAGE,
   // Use the real file path so Feishu/WeChat do not dedupe the preview card
   // with a stale cache for the root URL. Home resolves to index.html.
-  ogUrl: 'https://www.raychan.top/index.html',
-  twitterImage: 'https://www.raychan.top/assets/og/default.png',
+  ogUrl: `${SITE_ORIGIN}/index.html`,
+  twitterImage: DEFAULT_OG_IMAGE,
   extraCss: ['css/about-letter.css'],
   current: 'home',
   preloadPhoto: true,
-  preloadPhotoMobile: '/assets/ray-photo-mobile.556d94fb.webp',
+  preloadPhotoDesktop: HERO_PHOTO_DESKTOP,
+  preloadPhotoMobile: HERO_PHOTO_MOBILE,
+  structuredData: [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: AUTHOR_NAME,
+      url: `${SITE_ORIGIN}/`,
+      description: 'Ray Chan 的个人主页——量化策略、全栈工程与自我重建。',
+      inLanguage: 'zh-CN',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: AUTHOR_NAME,
+      url: `${SITE_ORIGIN}/`,
+      image: `${SITE_ORIGIN}${HERO_PHOTO_DESKTOP}`,
+      sameAs: [
+        'https://github.com/RayChan611',
+        'https://www.linkedin.com/in/raychan611',
+        'https://x.com/raychan22',
+      ],
+    },
+  ],
 };
 
 const pageScripts = ['js/hero-typewriter.js', 'js/button-effects.js', 'js/card-tilt.js', 'js/recent-entries.js'];
@@ -41,7 +65,7 @@ const pageScripts = ['js/hero-typewriter.js', 'js/button-effects.js', 'js/card-t
       <picture>
         <source media="(max-width: 768px)" srcset={meta.preloadPhotoMobile} width="990" height="1080" />
         <img
-          src="/assets/ray-photo.98a946ad.webp"
+          src={HERO_PHOTO_DESKTOP}
           alt=""
           class="hero-bg-img"
           fetchpriority="high"

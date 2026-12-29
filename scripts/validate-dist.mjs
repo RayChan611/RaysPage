@@ -300,6 +300,7 @@ try {
   const edgeConfig = JSON.parse(readFileSync(join(repoRoot, 'edgeone.json'), 'utf8'));
   const immediateRevalidationCacheControl = 'public, max-age=0, must-revalidate';
   const stableAssetCacheControl = 'public, max-age=3600, stale-while-revalidate=86400';
+  const immutableAssetCacheControl = 'public, max-age=31536000, immutable';
   const globalHeaders = edgeConfig.headers?.find((rule) => rule.source === '/*')?.headers || [];
   const rootHeaders = edgeConfig.headers?.find((rule) => rule.source === '/')?.headers || [];
   const htmlHeaders = edgeConfig.headers?.find((rule) => rule.source === '/*.html')?.headers || [];
@@ -338,6 +339,13 @@ try {
   if (csp.includes('fonts.googleapis.com') || csp.includes('fonts.gstatic.com')) {
     failures.push('edgeone.json CSP must not allow the removed external Google Fonts origins');
   }
+  for (const source of ['/_astro/*', '/assets/*']) {
+    const headers = edgeConfig.headers?.find((rule) => rule.source === source)?.headers || [];
+    const value = headers.find((header) => header.key.toLowerCase() === 'cache-control')?.value || '';
+    if (value !== immutableAssetCacheControl) {
+      failures.push(`edgeone.json ${source} hashed asset cache rule must be immutable`);
+    }
+  }
   for (const source of [
     '/js/*',
     '/css/*',
@@ -350,6 +358,14 @@ try {
     const value = headers.find((header) => header.key.toLowerCase() === 'cache-control')?.value || '';
     if (value !== stableAssetCacheControl) {
       failures.push(`edgeone.json ${source} stable asset cache rule must use the short shared policy`);
+    }
+  }
+  for (const source of ['/resume', '/resume.html', '/private/*']) {
+    const headers = edgeConfig.headers?.find((rule) => rule.source === source)?.headers || [];
+    const cacheValue = headers.find((header) => header.key.toLowerCase() === 'cache-control')?.value || '';
+    const robotsValue = headers.find((header) => header.key.toLowerCase() === 'x-robots-tag')?.value || '';
+    if (cacheValue !== 'no-store' || !robotsValue.includes('noindex')) {
+      failures.push(`edgeone.json ${source} must enforce no-store and noindex`);
     }
   }
   const searchHeaders = edgeConfig.headers?.find((rule) => rule.source === '/search-index.json')?.headers || [];

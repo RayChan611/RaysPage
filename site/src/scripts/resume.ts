@@ -71,13 +71,15 @@ if (form && code && submit && reveal && gate && view && content && status && dow
   let generation = 0;
   let busy = false;
 
+  const submitLabel = submit.querySelector<HTMLElement>('[data-resume-submit-label]');
   const setBusy = (value: boolean) => {
     busy = value;
     submit.disabled = value;
     code.disabled = value;
     reveal.disabled = value;
     form.setAttribute('aria-busy', String(value));
-    submit.textContent = value ? '正在打开…' : '查看简历 ↗';
+    if (submitLabel) submitLabel.textContent = value ? '正在打开…' : '查看简历';
+    else submit.textContent = value ? '正在打开…' : '查看简历';
   };
 
   const hideCode = () => {

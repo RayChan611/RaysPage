@@ -1,6 +1,6 @@
 ---
-import '@fontsource-variable/inter/wght.css';
-import '@fontsource-variable/jetbrains-mono/wght.css';
+import '../styles/fonts.css';
+import { DEFAULT_OG_IMAGE, HERO_PHOTO_DESKTOP, SITE_ORIGIN } from '../data/site';
 
 interface Props {
   title?: string;
@@ -14,50 +14,54 @@ interface Props {
   extraCss?: string[];
   current?: string;
   preloadPhoto?: boolean;
+  preloadPhotoDesktop?: string;
   preloadPhotoMobile?: string;
   pageScripts?: string[];
   activeSection?: string;
   articleNavigation?: boolean;
   bodyClass?: string;
   privatePage?: boolean;
+  structuredData?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 const {
   title = 'Ray Chan',
   description = 'Ray Chan - Ground-up rebuild, quant strategies, full-stack engineering, personal reconstruction.',
-  canonical = 'https://www.raychan.top/',
+  canonical = `${SITE_ORIGIN}/`,
   ogType = 'website',
-  ogImage = 'https://www.raychan.top/assets/og/default.png',
+  ogImage = DEFAULT_OG_IMAGE,
   ogImageAlt,
   // Use the real file path (index.html) as og:url instead of "/" so social
   // platforms (Feishu/WeChat) that dedupe link-preview cards by og:url don't
   // serve a stale cached card for the root URL. Home/About/Contact all resolve
   // to index.html, so this stays correct. canonical stays "/" for SEO.
-  ogUrl = 'https://www.raychan.top/index.html',
+  ogUrl = `${SITE_ORIGIN}/index.html`,
   twitterImage = ogImage,
   extraCss = [],
   current = 'home',
   preloadPhoto = false,
+  preloadPhotoDesktop = HERO_PHOTO_DESKTOP,
   preloadPhotoMobile,
   pageScripts = [],
   activeSection,
   articleNavigation = false,
   bodyClass,
   privatePage = false,
+  structuredData,
 } = Astro.props;
 
 const NAV_GROUPS: { secondary?: boolean; links: { href: string; label: string; key: string }[] }[] = [
   {
     links: [
-      { href: 'essays.html', label: '随笔', key: 'essays' },
-      { href: 'notes.html', label: '读书笔记', key: 'notes' },
-      { href: 'photos.html', label: '摄影', key: 'photos' },
+      { href: '/essays.html', label: '随笔', key: 'essays' },
+      { href: '/notes.html', label: '读书笔记', key: 'notes' },
+      { href: '/photos.html', label: '摄影', key: 'photos' },
     ],
   },
   {
     secondary: true,
     links: [
-      { href: 'index.html#about', label: '关于', key: 'about' },
-      { href: 'index.html#contact', label: '联系', key: 'contact' },
+      { href: '/index.html#about', label: '关于', key: 'about' },
+      { href: '/index.html#contact', label: '联系', key: 'contact' },
     ],
   },
 ];
@@ -71,7 +75,7 @@ const deferredScripts = pageScripts.filter((src) => !restoreScripts.includes(src
 const resolvedOgImageAlt = ogImageAlt || title;
 ---
 <!DOCTYPE html>
-<html lang="zh-CN" data-article-navigation={articleNavigation ? "" : undefined}>
+<html lang="zh-CN" data-article-navigation={articleNavigation ? "" : undefined} data-private-page={privatePage ? "true" : undefined}>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -80,9 +84,12 @@ const resolvedOgImageAlt = ogImageAlt || title;
     // 已就绪；若脚本失败，则移除该类，确保静态内容不会一直不可见。
     document.documentElement.classList.add('js');
     // 站内回首页时直接显示文案，避免每次从内页回来都重播打字。
+    let referrerPath = '';
+    if (document.referrer.startsWith(location.origin + '/')) {
+      try { referrerPath = new URL(document.referrer).pathname; } catch (_) {}
+    }
     if (['/', '/index.html'].includes(location.pathname) &&
-        ((document.referrer.startsWith(location.origin + '/') &&
-        !['/', '/index.html'].includes(new URL(document.referrer).pathname)) ||
+        ((referrerPath && !['/', '/index.html'].includes(referrerPath)) ||
         performance.getEntriesByType('navigation')[0]?.type === 'back_forward')) {
       document.documentElement.dataset.homeReturn = '';
       document.documentElement.dataset.heroTypewriterFallback = 'true';
@@ -135,6 +142,9 @@ const resolvedOgImageAlt = ogImageAlt || title;
   <meta name="twitter:image:alt" content={resolvedOgImageAlt} />
   {canonical && <link rel="canonical" href={canonical} />}
   <link rel="alternate" type="application/rss+xml" title="Ray Chan" href="/rss.xml" />
+  {!privatePage && structuredData && (
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData)}></script>
+  )}
   <style>
     html, body { background: #0a0a0a; margin: 0; }
     .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; }
@@ -155,7 +165,10 @@ const resolvedOgImageAlt = ogImageAlt || title;
     // 恢复脚本在 head 中才能让浏览器等到首帧就绪。defer 保证脚本执行时已解析完正文。
     // 首次访问无需等待。返回时即使资源迟迟不到，也要及时显示可用的静态内容。
     const previousUrl = window.navigation?.activation?.from?.url || document.referrer;
-    const previousPath = previousUrl ? new URL(previousUrl).pathname : '';
+    let previousPath = '';
+    if (previousUrl) {
+      try { previousPath = new URL(previousUrl).pathname; } catch (_) {}
+    }
     const needsRestore = history.state?.recentPhoto || /\/(?:note|essay)-[^/]+\.html$/.test(previousPath);
     const releaseRestore = () => {
       document.head.querySelectorAll('script[blocking~="render"]').forEach((script) => script.removeAttribute('blocking'));
@@ -179,7 +192,7 @@ const resolvedOgImageAlt = ogImageAlt || title;
       document.head.appendChild(analyticsScript);
     }, { once: true });
   </script>}
-  {preloadPhoto && <link rel="preload" as="image" href="/assets/ray-photo.98a946ad.webp" media={preloadPhotoMobile ? '(min-width: 769px)' : undefined} fetchpriority="high" />}
+  {preloadPhoto && <link rel="preload" as="image" href={preloadPhotoDesktop} media={preloadPhotoMobile ? '(min-width: 769px)' : undefined} fetchpriority="high" />}
   {preloadPhoto && preloadPhotoMobile && <link rel="preload" as="image" href={preloadPhotoMobile} media="(max-width: 768px)" fetchpriority="high" />}
 </head>
 <body class:list={[{ 'page-home': onIndex }, bodyClass]}>
@@ -194,7 +207,7 @@ const resolvedOgImageAlt = ogImageAlt || title;
 
   <nav class="nav scrolled" id="nav" aria-label="网站导航">
     <div class="nav-inner">
-      <a href="index.html" class="nav-logo" aria-label="Ray Chan - Home"><span class="nav-logo-c">R</span><span class="nav-logo-expand"><span>ay&nbsp;</span></span><span class="nav-logo-r">C</span><span class="nav-logo-expand2"><span>han</span></span></a>
+      <a href="/index.html" class="nav-logo" aria-label="Ray Chan - Home"><span class="nav-logo-c">R</span><span class="nav-logo-expand"><span>ay&nbsp;</span></span><span class="nav-logo-r">C</span><span class="nav-logo-expand2"><span>han</span></span></a>
       <div class="nav-right">
         <div class="nav-links" id="navLinks">
           {NAV_GROUPS.map((group) => (

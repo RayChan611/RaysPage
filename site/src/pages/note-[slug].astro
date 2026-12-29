@@ -3,6 +3,7 @@ import { render } from 'astro:content';
 import AmbientBackground from '../components/AmbientBackground.astro';
 import ArticleNavigation from '../components/ArticleNavigation.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { AUTHOR_NAME, DEFAULT_OG_IMAGE, SITE_ORIGIN } from '../data/site';
 import { compareContentNewestFirst, getListAdjacentEntries, getPublishedDetailedNotes } from '../lib/content';
 
 // One route generates every detailed note page (note-principles.html, ...).
@@ -21,11 +22,27 @@ export async function getStaticPaths() {
 
 const { entry, previous, next } = Astro.props;
 const { Content } = await render(entry);
-const { title, description, ogImage, book, author, detailTitle, detailTags, tags } = entry.data;
-const pageUrl = `https://www.raychan.top/note-${entry.id}.html`;
+const { title, description, ogImage, book, author, detailTitle, detailTags, tags, date } = entry.data;
+const pageUrl = `${SITE_ORIGIN}/note-${entry.id}.html`;
 const noteTitle = (note: typeof entry) => note.data.detailTitle || note.data.title;
-const previousLink = previous ? { href: `note-${previous.id}.html`, title: noteTitle(previous) } : null;
-const nextLink = next ? { href: `note-${next.id}.html`, title: noteTitle(next) } : null;
+const previousLink = previous ? { href: `/note-${previous.id}.html`, title: noteTitle(previous) } : null;
+const nextLink = next ? { href: `/note-${next.id}.html`, title: noteTitle(next) } : null;
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: detailTitle || title,
+  description: description || `${book} 读书笔记`,
+  image: ogImage || DEFAULT_OG_IMAGE,
+  url: pageUrl,
+  datePublished: date.toISOString().slice(0, 10),
+  inLanguage: 'zh-CN',
+  keywords: detailTags || tags,
+  author: {
+    '@type': 'Person',
+    name: AUTHOR_NAME,
+    url: `${SITE_ORIGIN}/`,
+  },
+};
 ---
 <BaseLayout
   title={`${title} | Ray Chan`}
@@ -39,10 +56,11 @@ const nextLink = next ? { href: `note-${next.id}.html`, title: noteTitle(next) }
   current="other"
   activeSection="notes"
   pageScripts={["js/long-reading.js", "js/hero-sparkle.js"]}
+  structuredData={structuredData}
 >
   <AmbientBackground />
   <div class="note-page">
-    <a href="notes.html" class="note-back-fixed" data-lenis-prevent><span aria-hidden="true">&larr;</span> 返回读书笔记</a>
+    <a href="/notes.html" class="note-back-fixed" data-lenis-prevent><span aria-hidden="true">&larr;</span> 返回读书笔记</a>
     <div class="note-title-area">
       <h1 class="note-title">
         {(detailTitle || title) === `《${book}》`

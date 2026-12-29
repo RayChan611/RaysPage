@@ -112,7 +112,7 @@ test('WebKit 手机可使用横屏菜单、搜索、文章往返和照片浏览'
   await page.setViewportSize({ width: 667, height: 320 });
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
   await page.locator('#navMobileBtn').click();
-  await page.locator('#navLinks a[href="essays.html"]').click();
+  await page.locator('#navLinks a[href="/essays.html"]').click();
   await expect(page).toHaveURL(/essays\.html$/);
 
   await page.setViewportSize({ width: 390, height: 844 });
