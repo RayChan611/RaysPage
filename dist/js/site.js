@@ -116,7 +116,16 @@
       const root = document.documentElement;
       let anchor;
       let name;
-      if (current === 'notes.html' && peer.startsWith('note-')) {
+      const returning = current === 'notes.html' || current === 'essays.html';
+      if (current === 'essays.html' && peer.startsWith('essay-')) {
+        const entryId = peer.replace('essay-', 'entry-').replace(/\.html$/, '');
+        const card = document.getElementById(entryId);
+        anchor = card?.querySelector('[data-essay-title]');
+        name = 'chapter';
+      } else if (current.startsWith('essay-') && peer === 'essays.html') {
+        anchor = document.querySelector('[data-essay-title]');
+        name = 'chapter';
+      } else if (current === 'notes.html' && peer.startsWith('note-')) {
         const card = document.getElementById(peer.slice(0, -5));
         anchor = card?.querySelector('.note-book-name');
         name = 'chapter';
@@ -138,7 +147,7 @@
       if (!rect.width || rect.bottom <= 0 || rect.top >= innerHeight) return;
       if (anchor instanceof HTMLImageElement && anchor.complete && !anchor.naturalWidth) return;
       anchor.style.viewTransitionName = name;
-      root.dataset.route = name === 'print' ? 'print' : current === 'notes.html' ? 'return' : 'reading';
+      root.dataset.route = name === 'print' ? 'print' : returning ? 'return' : 'reading';
       // 旧页面可能留在浏览器历史缓存中，结束或中断时都应释放占用的名称。
       transition.finished.finally(() => {
         anchor.style.removeProperty('view-transition-name');

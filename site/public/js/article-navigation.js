@@ -80,7 +80,7 @@
     input.dispatchEvent(new Event('ray:restore-search'));
     var scrollPosition = Math.max(0, state.scroll);
     // 首帧恢复时字体可能还在加载，避免浏览器按行高变化再次挪动已恢复的位置。
-    if (document.fonts && isNote) {
+    if (document.fonts) {
       var root = document.documentElement;
       root.style.overflowAnchor = 'none';
       document.fonts.ready.then(function () { root.style.removeProperty('overflow-anchor'); });

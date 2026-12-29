@@ -63,7 +63,9 @@ const NAV_GROUPS: { secondary?: boolean; links: { href: string; label: string; k
 ];
 const onIndex = current === 'home' || current === 'about' || current === 'contact';
 const restoreScripts = pageScripts.filter((src) =>
-  (current === 'notes' && ['js/note-cards.js', 'js/search.js'].includes(src)) || src === 'js/recent-entries.js'
+  (current === 'notes' && src === 'js/note-cards.js') ||
+  (src === 'js/search.js' && (current === 'notes' || current === 'essays')) ||
+  src === 'js/recent-entries.js'
 );
 const deferredScripts = pageScripts.filter((src) => !restoreScripts.includes(src));
 const resolvedOgImageAlt = ogImageAlt || title;
@@ -139,7 +141,7 @@ const resolvedOgImageAlt = ogImageAlt || title;
   </style>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/page-motion.css" />
-  {(current === 'notes' || current === 'photos' || onIndex || activeSection === 'notes') &&
+  {(articleNavigation || current === 'notes' || current === 'photos' || onIndex || activeSection === 'notes') &&
     <link rel="expect" href="#page-content-end" blocking="render" />}
   <link rel="stylesheet" href="/css/quick-search.css" />
   {extraCss.map((href) => <link rel="stylesheet" href={'/' + href} />)}
@@ -154,7 +156,7 @@ const resolvedOgImageAlt = ogImageAlt || title;
     // 首次访问无需等待。返回时即使资源迟迟不到，也要及时显示可用的静态内容。
     const previousUrl = window.navigation?.activation?.from?.url || document.referrer;
     const previousPath = previousUrl ? new URL(previousUrl).pathname : '';
-    const needsRestore = history.state?.recentPhoto || /\/note-[^/]+\.html$/.test(previousPath);
+    const needsRestore = history.state?.recentPhoto || /\/(?:note|essay)-[^/]+\.html$/.test(previousPath);
     const releaseRestore = () => {
       document.head.querySelectorAll('script[blocking~="render"]').forEach((script) => script.removeAttribute('blocking'));
     };
