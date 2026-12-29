@@ -29,20 +29,22 @@ body {
   font-weight: 700;
   letter-spacing: -0.05em;
   line-height: 1;
-  opacity: 0.1;
+  color: #87847f;
   margin-bottom: 20px;
 }
 
 .error-title {
-  font-size: clamp(1.5rem, 4vw, 2.5rem);
-  font-weight: 600;
+  font-family: "Songti SC", STSong, "Noto Serif CJK SC", serif;
+  font-size: clamp(1.2rem, 5.8vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.55;
   margin-bottom: 16px;
   letter-spacing: -0.02em;
 }
 
 .error-desc {
   color: #a3a3a3;
-  font-size: 1.1rem;
+  font-size: 0.96rem;
   margin-bottom: 40px;
   max-width: 400px;
 }
@@ -55,12 +57,17 @@ body {
   text-decoration: none;
   font-weight: 500;
   border-radius: 4px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .btn-home:hover {
   background: #e5e5e5;
   transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-home { transition: none; }
+  .btn-home:hover { transform: none; }
 }
 
 /* Particle canvas */

@@ -10,22 +10,43 @@
   var isIndex = location.pathname.endsWith(indexPath);
   var linkAttribute = 'data-' + section + '-link';
   var restored = false;
+  var fromCache = false;
+
+  function validPosition(state) {
+    return state && Date.now() - state.time < 30 * 60 * 1000 &&
+      typeof state.id === 'string' && typeof state.query === 'string' && Number.isFinite(state.scroll);
+  }
 
   function readState() {
     try {
       var state = JSON.parse(sessionStorage.getItem(stateKey) || 'null');
-      if (!state || Date.now() - state.time > 30 * 60 * 1000) return null;
-      if (typeof state.id !== 'string' || typeof state.query !== 'string' || !Number.isFinite(state.scroll)) return null;
-      return state;
+      return validPosition(state) ? state : null;
     } catch (_) { return null; }
+  }
+
+  // 每条浏览历史保留自己的筛选与位置。跨页时仅把它交给本次点击的那一篇。
+  function savePosition(state) {
+    try {
+      history.replaceState({ ...history.state, listPosition: state }, '');
+    } catch (_) { /* 历史记录不可写时仍可通过页内返回链接恢复。 */ }
+  }
+
+  var source = history.state?.listPosition;
+  if (!isIndex && !source) {
+    var pending = readState();
+    if (pending?.to === location.pathname) {
+      delete pending.to;
+      source = pending;
+      savePosition(source);
+      try { sessionStorage.removeItem(stateKey); } catch (_) {}
+    }
   }
 
   function rememberKeyboard(keyboard) {
     try {
-      var state = readState();
-      if (!state || state.keyboard === keyboard) return;
-      state.keyboard = keyboard;
-      sessionStorage.setItem(stateKey, JSON.stringify(state));
+      if (!validPosition(source) || source.keyboard === keyboard) return;
+      source.keyboard = keyboard;
+      sessionStorage.setItem(stateKey, JSON.stringify(source));
     } catch (_) { /* 禁用存储时不影响普通导航。 */ }
   }
 
@@ -45,18 +66,22 @@
     try {
       if (isIndex && link.hasAttribute(linkAttribute)) {
         var input = document.getElementById('searchInput');
-        sessionStorage.setItem(stateKey, JSON.stringify({
+        var position = {
           id: link.getAttribute(linkAttribute),
           scroll: window.scrollY,
           category: document.querySelector('.essay-kinds [aria-pressed="true"]')?.dataset.kind || 'all',
           query: input instanceof HTMLInputElement ? input.value : '',
           keyboard: event.detail === 0,
           time: Date.now()
-        }));
+        };
+        savePosition(position);
+        sessionStorage.setItem(stateKey, JSON.stringify({ ...position, to: target.pathname }));
         sessionStorage.removeItem(returnKey);
-      } else if (!isIndex && target.pathname.endsWith(indexPath) && !target.hash &&
-                 (!isNote || link.classList.contains('note-back-fixed'))) {
-        rememberKeyboard(event.detail === 0);
+      } else if (!isIndex && target.pathname === indexPath && !target.hash) {
+        sessionStorage.removeItem(returnKey);
+        if (!link.classList.contains('note-back-fixed') || !validPosition(source)) return;
+        source.keyboard = event.detail === 0;
+        sessionStorage.setItem(stateKey, JSON.stringify(source));
         sessionStorage.setItem(returnKey, 'true');
       }
     } catch (_) { /* 私密模式或禁用存储时，链接依旧正常导航。 */ }
@@ -69,12 +94,17 @@
     // pagereveal 可能早于 defer 脚本初始化，不能提前消费恢复标记。
     if (input.dataset.searchReady !== 'true') return;
     var navigationEntry = performance.getEntriesByType('navigation')[0];
-    var returning = navigationEntry && 'type' in navigationEntry && navigationEntry.type === 'back_forward';
-    try { returning = returning || sessionStorage.getItem(returnKey) === 'true'; } catch (_) {}
-    if (!returning) return;
-    var state = readState();
-    if (!state) return;
+    var traversing = navigationEntry?.type === 'back_forward';
+    var returning = false;
+    try { returning = sessionStorage.getItem(returnKey) === 'true'; } catch (_) {}
+    if (!traversing && !returning && !fromCache) return;
+    var last = readState();
+    var state = (traversing || fromCache) ? history.state?.listPosition : last;
+    if (!validPosition(state)) return;
     restored = true;
+    // 只同步同一次进入正文后的输入方式，不能拿另一条访问记录替换筛选。
+    if (last && last.time === state.time) state.keyboard = last.keyboard;
+    savePosition(state);
     try { sessionStorage.removeItem(returnKey); } catch (_) {}
     input.value = state.query;
     input.dataset.kind = state.category || 'all';
@@ -99,7 +129,8 @@
   document.addEventListener('ray:search-ready', restoreIndex);
   document.addEventListener('DOMContentLoaded', restoreIndex);
   window.addEventListener('pageshow', function (event) {
-    if (event.persisted) restored = false;
+    fromCache = event.persisted;
+    if (fromCache) restored = false;
     restoreIndex();
   });
 })();

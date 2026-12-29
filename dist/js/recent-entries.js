@@ -146,7 +146,9 @@
     if (event.persisted) restoreFrame();
   });
 
-  new IntersectionObserver(([entry]) => {
+  new IntersectionObserver((entries) => {
+    // 直达 #recent 时，离屏和入屏通知可能成批送达，轮播只跟随最后一次状态。
+    const entry = entries[entries.length - 1];
     visible = entry.intersectionRatio >= 0.5;
     if (entry.isIntersecting) preparePhoto((index + 1) % frames.length);
     schedule();
